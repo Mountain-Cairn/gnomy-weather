@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metainfo for Flathub / GNOME Software -->
+<component type="desktop-application">
+  <id>org.breezyweather.BreezyWeather</id>
+  <name>Breezy Weather</name>
+  <summary>Météo au design Material You, pour Linux</summary>
+  <developer_name>Breezy Weather contributors (Linux port)</developer_name>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LGPL-3.0-or-later</project_license>
+  <description>
+    <p>
+      Portage Linux (GTK4/libadwaita) de Breezy Weather, l'application météo
+      Android au design Material You : conditions actuelles avec dégradé
+      dynamique, prévisions horaires et sur 7 jours avec courbes de tendance,
+      cartes de détails (vent, humidité, pression, UV, nuages, précipitations)
+      et recherche de ville.
+    </p>
+    <p>
+      Les données proviennent d'Open-Meteo (API gratuite, sans clé).
+      Thème clair/sombre automatique, unités °C/°F.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.breezyweather.BreezyWeather.desktop</launchable>
+  <provides>
+    <binary>breezy-weather</binary>
+  </provides>
+  <categories>
+    <category>Weather</category>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>weather</keyword>
+    <keyword>météo</keyword>
+    <keyword>forecast</keyword>
+  </keywords>
+  <url type="homepage">https://github.com/breezy-weather/breezy-weather</url>
+  <url type="bugtracker">https://github.com/breezy-weather/breezy-weather/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Écran principal Material You : conditions, prévisions et détails</caption>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="1.0.0" date="2026-12-12">
+      <description>
+        <p>Première version Linux/Flatpak : GTK4 + libadwaita, thème Material You en CSS, données Open-Meteo.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

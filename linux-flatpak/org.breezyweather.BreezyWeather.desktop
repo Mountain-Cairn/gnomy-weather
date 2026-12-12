@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Breezy Weather
+GenericName=Weather
+Comment=Météo Material You — prévisions actuelles, horaires et 7 jours
+Exec=breezy-weather
+Icon=org.breezyweather.BreezyWeather
+Terminal=false
+Type=Application
+Categories=GTK;Utility;Weather;
+Keywords=weather;météo;forecast;prévisions;open-meteo;
+StartupWMClass=org.breezyweather.BreezyWeather
