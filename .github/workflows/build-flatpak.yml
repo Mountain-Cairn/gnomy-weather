@@ -112,7 +112,11 @@ jobs:
           printf '%s\n' "$machine_id" > /var/lib/dbus/machine-id
           printf '%s\n' "$machine_id" > /etc/machine-id
           chmod 644 /var/lib/dbus/machine-id /etc/machine-id || true
-          export FLATPAK_BUILDER_DISABLE_ROFILES_FUSE=1
+          # rofiles-fuse cherche ensuite un bus de session D-Bus
+          # ("Cannot autolaunch D-Bus without X11 $DISPLAY") : on en démarre un.
+          if command -v dbus-launch >/dev/null 2>&1; then
+            eval "$(dbus-launch --sh)"
+          fi
           flatpak-builder \
             --repo=flatpak-repo \
             --force-clean \
