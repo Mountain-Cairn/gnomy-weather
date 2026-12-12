@@ -1,0 +1,166 @@
+name: Build Flatpak (Linux)
+
+# Build complet du portage Linux/Flatpak de Breezy Weather (GTK4).
+# - push/PR touchant linux-flatpak/ : validation + build + artefact téléchargeable
+# - tag v* (ex. v1.0.0)              : idem + release GitHub avec le .flatpak joint
+# - déclenchement manuel             : onglet Actions > "Build Flatpak (Linux)"
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+    paths:
+      - "linux-flatpak/**"
+      - ".github/workflows/build-flatpak.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "linux-flatpak/**"
+      - ".github/workflows/build-flatpak.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-flatpak-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_ID: org.breezyweather.BreezyWeather
+  MANIFEST: linux-flatpak/org.breezyweather.BreezyWeather.yml
+  RUNTIME_VERSION: "46"
+
+jobs:
+  validate:
+    name: Validate sources
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Syntaxe Python, XML et cohérence des identifiants
+        run: |
+          set -euo pipefail
+          python3 -m py_compile linux-flatpak/src/weather.py linux-flatpak/src/breezy-weather.py
+          python3 - <<'PY'
+          import re, pathlib, xml.etree.ElementTree as ET
+
+          for f in ("linux-flatpak/src/main_window.ui",
+                    "linux-flatpak/org.breezyweather.BreezyWeather.metainfo.xml",
+                    "linux-flatpak/org.breezyweather.BreezyWeather.svg"):
+              ET.parse(f)
+
+          ui = pathlib.Path("linux-flatpak/src/main_window.ui").read_text()
+          py = pathlib.Path("linux-flatpak/src/breezy-weather.py").read_text()
+          ids = set(re.findall(r'id="([^"]+)"', ui))
+          used = set(re.findall(r'get_object\("([^"]+)"\)', py))
+          assert not (used - ids), f"IDs Builder manquants dans l'UI : {used - ids}"
+
+          app_id = "org.breezyweather.BreezyWeather"
+          assert app_id in pathlib.Path(
+              "linux-flatpak/org.breezyweather.BreezyWeather.yml").read_text()
+          assert f"Icon={app_id}" in pathlib.Path(
+              "linux-flatpak/org.breezyweather.BreezyWeather.desktop").read_text()
+          assert f"<id>{app_id}</id>" in pathlib.Path(
+              "linux-flatpak/org.breezyweather.BreezyWeather.metainfo.xml").read_text()
+          print("Validation OK")
+          PY
+
+  build:
+    name: Build Flatpak bundle
+    needs: validate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    # Conteneur officiel utilisé par Flathub/GNOME pour builder les Flatpak
+    # (inclut flatpak, flatpak-builder et le SDK GNOME correspondant).
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-46
+      options: --privileged
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Installer le runtime et le SDK GNOME ${{ env.RUNTIME_VERSION }}
+        run: |
+          set -euo pipefail
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install -y flathub \
+            "org.gnome.Platform//${RUNTIME_VERSION}" \
+            "org.gnome.Sdk//${RUNTIME_VERSION}"
+
+      - name: Builder le Flatpak
+        run: |
+          set -euo pipefail
+          flatpak-builder \
+            --repo=flatpak-repo \
+            --force-clean \
+            --disable-rofiles \
+            --install-deps-from=flathub \
+            build-dir \
+            "${MANIFEST}"
+
+      - name: Exporter le bundle .flatpak
+        run: |
+          set -euo pipefail
+          flatpak build-bundle \
+            flatpak-repo \
+            "${APP_ID}.flatpak" \
+            "${APP_ID}"
+          sha256sum "${APP_ID}.flatpak" > "${APP_ID}.flatpak.sha256"
+          ls -lh "${APP_ID}.flatpak" "${APP_ID}.flatpak.sha256"
+          flatpak info --file="${APP_ID}.flatpak" || true
+
+      - name: Upload de l'artefact Flatpak
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BreezyWeather-flatpak-${{ github.ref_name }}
+          path: |
+            ${{ env.APP_ID }}.flatpak
+            ${{ env.APP_ID }}.flatpak.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publier la release (tag)
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Télécharger l'artefact Flatpak
+        uses: actions/download-artifact@v7
+        with:
+          name: BreezyWeather-flatpak-${{ github.ref_name }}
+          path: dist
+
+      - name: Créer la release GitHub avec le Flatpak
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Breezy Weather ${{ github.ref_name }} (Linux Flatpak)
+          body: |
+            Portage Linux/Flatpak (GTK4/libadwaita, apparence Material You) de Breezy Weather.
+
+            ### Installation
+
+            ```sh
+            flatpak install --user ./${{ env.APP_ID }}.flatpak
+            flatpak run ${{ env.APP_ID }}
+            ```
+
+            > Prérequis : le runtime GNOME 46 (installé automatiquement depuis Flathub).
+            > Données météo : Open-Meteo. Pensez à vérifier le SHA-256 dans le fichier `.sha256` joint.
+          files: |
+            dist/${{ env.APP_ID }}.flatpak
+            dist/${{ env.APP_ID }}.flatpak.sha256
+          draft: false
+          prerelease: false
