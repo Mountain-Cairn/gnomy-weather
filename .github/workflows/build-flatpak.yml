@@ -97,12 +97,21 @@ jobs:
       - name: Builder le Flatpak
         run: |
           set -euo pipefail
-          # rofiles-fuse a besoin d'un machine-id, absent du conteneur CI
-          # ("Cannot spawn a message bus without a machine-id") : on le génère.
-          mkdir -p /var/lib/dbus
-          if [ ! -s /var/lib/dbus/machine-id ]; then
-            head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n' > /var/lib/dbus/machine-id
+          # rofiles-fuse a besoin d'un machine-id valide, absent/vide dans le
+          # conteneur CI ("Cannot spawn a message bus without a machine-id",
+          # puis "Invalid machine ID"). On le génère et on l'écrit aux deux
+          # emplacements lus par dbus/systemd (/var/lib/dbus et /etc).
+          mkdir -p /var/lib/dbus /etc
+          if command -v dbus-uuidgen >/dev/null 2>&1; then
+            dbus-uuidgen --ensure=/var/lib/dbus/machine-id || true
           fi
+          machine_id="$(tr -d ' \n' < /var/lib/dbus/machine-id 2>/dev/null || true)"
+          if [ "${#machine_id}" -ne 32 ]; then
+            machine_id=$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')
+          fi
+          printf '%s\n' "$machine_id" > /var/lib/dbus/machine-id
+          printf '%s\n' "$machine_id" > /etc/machine-id
+          chmod 644 /var/lib/dbus/machine-id /etc/machine-id || true
           export FLATPAK_BUILDER_DISABLE_ROFILES_FUSE=1
           flatpak-builder \
             --repo=flatpak-repo \
