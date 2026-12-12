@@ -1,103 +1,132 @@
 /* Breezy Weather — thème Material You pour GTK4/libadwaita.
-   Chargé avec Gtk.CssProvider (priorité APPLICATION) par-dessus le thème système. */
+   Chargé avec Gtk.CssProvider (priorité APPLICATION) par-dessus le thème système.
 
-/* Couleurs Material You (schéma bleu/ardoise de l'app Android) */
+   NB : Gtk.CssProvider ne supporte PAS les media queries.
+   Le mode sombre est donc appliqué via la classe "dark" posée sur la
+   fenêtre par Python (Adw.StyleManager, signal notify::dark) :
+   voir les sélecteurs "window.dark ..." ci-dessous. */
+
 @define-color bw-primary #1d4ed8;
-@define-color bw-on-primary #ffffff;
-@define-color bw-primary-container #dbeafe;
-@define-color bw-secondary-container #e2e8f0;
-@define-color bw-surface #ffffff;
-@define-color bw-surface-variant #f1f5f9;
-@define-color bw-on-surface #0f172a;
-@define-color bw-on-surface-variant #64748b;
-@define-color bw-warning #b91c1c;
-@define-color bw-line #2563eb;
+@define-color bw-line #38bdf8;
 
 window {
-  background-color: #e3f2fd;
+  background-color: #3a4a6b;
+}
+
+/* Barre d'en-tête transparente, texte blanc sur le fond animé */
+headerbar {
+  background: rgba(18, 28, 52, 0.28);
+  border: none;
+  box-shadow: none;
+  color: #ffffff;
+}
+headerbar button {
+  border-radius: 12px;
+  color: #ffffff;
 }
 .title {
   font-weight: 700;
   font-size: 16pt;
+  color: #ffffff;
 }
 
-.card-main {
-  border-radius: 28px;
-  padding: 28px 24px 24px 24px;
-  background: linear-gradient(180deg, #dbeafe, #eff6ff);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+/* ---- Bloc météo actuel (sur le fond animé, comme la capture Android) ---- */
+.hero-updated {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 10pt;
 }
-/* Dégradés de la carte principale selon la condition (classes bg-*) */
-.card-main.bg-clear { background: linear-gradient(180deg, #a5d8ff, #e3f2fd); }
-.card-main.bg-night { background: linear-gradient(180deg, #0f172a, #1e293b); }
-.card-main.bg-cloud { background: linear-gradient(180deg, #dbeafe, #f3f4f6); }
-.card-main.bg-rain { background: linear-gradient(180deg, #93c5fd, #bfdbfe); }
-.card-main.bg-snow { background: linear-gradient(180deg, #bfdbfe, #e0f2fe); }
-.card-main.bg-storm { background: linear-gradient(180deg, #0f172a, #334155); }
-
-.condition {
-  font-size: 20pt;
-  font-weight: 700;
+.hero-condition {
+  color: #ffffff;
+  font-size: 18pt;
+  font-weight: 600;
 }
 .temp-big {
-  font-size: 72pt;
-  font-weight: 800;
-  letter-spacing: -4px;
-}
-.feels {
-  font-size: 12pt;
-  color: #64748b;
-}
-
-.warning {
-  border-radius: 16px;
-  padding: 12px 16px;
-  background: linear-gradient(135deg, #dc2626, #991b1b);
   color: #ffffff;
-  font-weight: 700;
-  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.25);
+  font-size: 84pt;
+  font-weight: 800;
+  letter-spacing: -3px;
 }
-
-.section-title {
+.temp-unit {
+  color: #ffffff;
+  font-size: 26pt;
+  font-weight: 700;
+  margin-top: 18px;
+}
+.hero-sub {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 12pt;
+}
+.section-on-bg {
+  color: #ffffff;
   font-size: 12pt;
   font-weight: 700;
   margin-top: 6px;
 }
-
-.card {
-  border-radius: 20px;
-  padding: 16px;
-  background-color: #ffffff;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+.footer-on-bg {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 9pt;
 }
 
-/* Chips Material (Conditions / Qualité de l'air / Vent) */
+/* ---- Bannière d'alerte (pilule rouge, comme la capture) ---- */
+.warning {
+  border-radius: 28px;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, #7f1d1d, #450a0a);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(69, 10, 10, 0.45);
+}
+.warning label {
+  color: #ffffff;
+}
+
+/* ---- Cartes de prévisions sombres (comme la capture Android) ---- */
+.forecast-card {
+  border-radius: 28px;
+  padding: 18px;
+  background-color: rgba(13, 16, 22, 0.94);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  color: #f2f4f8;
+}
+.forecast-card label {
+  color: #f2f4f8;
+}
+.forecast-card .card-title {
+  font-size: 12pt;
+  font-weight: 700;
+  color: #ffffff;
+}
+.forecast-card .dim-label {
+  color: #9aa3ad;
+}
+
+/* Chips Material sombres (Conditions / Couverture nuageuse / Vent) */
 .chip {
   border-radius: 24px;
-  padding: 7px 16px;
+  padding: 8px 18px;
   font-weight: 700;
-  background-color: #f1f5f9;
-  color: #0f172a;
-  border: 1px solid #e2e8f0;
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #d7dde6;
+  border: none;
   box-shadow: none;
 }
 .chip:checked, .chip.active {
-  background-color: #1d4ed8;
+  background-color: #2f6fb2;
   color: #ffffff;
-  border-color: #1d4ed8;
 }
 
-.day-name { font-weight: 700; font-size: 11pt; }
-.day-date, .dim-label { color: #64748b; }
-.day-temp, .hour-temp { font-weight: 800; font-size: 13pt; }
-.day-precip { color: #64748b; font-weight: 600; font-size: 9pt; }
+/* Colonnes horaires / quotidiennes */
+.hour-time, .day-name { font-weight: 700; font-size: 11pt; }
+.day-date, .day-precip { color: #9aa3ad; font-size: 9pt; font-weight: 600; }
+.day-temp { font-weight: 800; font-size: 13pt; }
+.dim-label { color: #64748b; }
 
-/* Cartes de détails : formes variées comme dans Breezy */
+/* ---- Cartes de détails (thème clair par défaut) ---- */
 .detail-card {
   border-radius: 20px;
   padding: 16px;
   background-color: #ffffff;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 .detail-round { border-radius: 40px; padding: 18px; }
 .detail-squircle { border-radius: 28px; padding: 18px; }
@@ -105,20 +134,13 @@ window {
 .detail-value { font-weight: 800; font-size: 24pt; }
 .detail-sub { color: #64748b; font-size: 9pt; }
 
-/* Boutons d'en-tête façon Material */
-headerbar button {
-  border-radius: 12px;
+/* ---- Mode sombre : classe "dark" posée sur la fenêtre par Python ---- */
+window.dark .detail-card {
+  background-color: #0b1120;
 }
-
-/* Mode sombre (libadwaita bascule via prefers-color-scheme) */
-@media (prefers-color-scheme: dark) {
-  window { background-color: #0f172a; }
-  .card-main {
-    background: linear-gradient(180deg, #1e293b, #0f172a);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  }
-  .card, .detail-card { background-color: #020617; }
-  .feels, .day-date, .dim-label, .detail-sub, .day-precip { color: #94a3b8; }
-  .chip { background-color: rgba(255,255,255,0.08); color: #f1f5f9; border-color: #334155; }
-  .chip:checked, .chip.active { background-color: #60a5fa; color: #000000; border-color: #60a5fa; }
+window.dark .detail-sub, window.dark .day-date, window.dark .day-precip {
+  color: #94a3b8;
+}
+window.dark .detail-title, window.dark .detail-value {
+  color: #f1f5f9;
 }

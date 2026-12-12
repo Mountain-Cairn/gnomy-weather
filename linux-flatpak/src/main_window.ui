@@ -1,262 +1,280 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<interface>
-  <!--
-    Breezy Weather — fenêtre principale GTK4 (Gtk.Builder)
-    La structure reprend l'écran d'accueil de l'app Android :
-    header, carte météo, prévisions quotidiennes/horaires, grille de détails.
-    Les éléments dynamiques (listes, cartes) sont remplis par breezy-weather.py.
-  -->
-  <requires lib="gtk" version="4.0"/>
-  <requires lib="adw" version="1"/>
+<!--
+  Breezy Weather — fenêtre principale GTK4 (Gtk.Builder).
 
-  <template class="AdwApplicationWindow" id="window">
+  Points de conformité GTK4 (l'ancien fichier plantait au lancement) :
+  - la version de libadw doit être au format majeur.mineur
+  - pas de template composite : la fenêtre est un objet racine simple
+  - plus de type titlebar (supprimé en GTK4) : la barre de titre
+    est le slot "top-bar" d'un AdwToolbarView
+  - aucune propriété css-classes ici : les classes CSS sont posées en
+    Python (add_css_class), les balises style du Builder ne sont pas utilisées
+  - le fond animé est un GtkDrawingArea en arrière-plan d'un GtkOverlay
+-->
+<interface>
+  <requires lib="gtk" version="4.0"/>
+  <requires lib="adw" version="1.0"/>
+
+  <object class="AdwApplicationWindow" id="window">
     <property name="title">Breezy Weather</property>
     <property name="default-width">430</property>
     <property name="default-height">860</property>
     <property name="width-request">360</property>
 
-    <child type="titlebar">
-      <object class="AdwHeaderBar">
-        <child type="start">
-          <object class="GtkMenuButton" id="btn_menu">
-            <property name="icon-name">open-menu-symbolic</property>
-            <property name="tooltip-text">Menu</property>
-          </object>
-        </child>
-        <property name="title-widget">
-          <object class="GtkLabel" id="city_label">
-            <property name="label">Breezy Weather</property>
-            <property name="css-classes">
-              <style>title</style>
-            </property>
-            <property name="ellipsize">end</property>
-          </object>
-        </property>
-        <child type="end">
-          <object class="GtkButton" id="btn_refresh">
-            <property name="icon-name">view-refresh-symbolic</property>
-            <property name="tooltip-text">Actualiser</property>
-          </object>
-        </child>
-        <child type="end">
-          <object class="GtkButton" id="btn_search">
-            <property name="icon-name">system-search-symbolic</property>
-            <property name="tooltip-text">Rechercher une ville</property>
-          </object>
-        </child>
-      </object>
-    </child>
-
     <child>
-      <object class="AdwToastOverlay" id="toast_overlay">
-        <child>
-          <object class="GtkScrolledWindow">
-            <property name="propagate-natural-height">false</property>
-            <property name="hscrollbar-policy">never</property>
-            <child>
-              <object class="AdwClamp">
-                <property name="maximum-size">720</property>
-                <property name="tightening-threshold">600</property>
-                <child>
-                  <object class="GtkBox">
-                    <property name="orientation">vertical</property>
-                    <property name="spacing">12</property>
-                    <property name="margin-start">16</property>
-                    <property name="margin-end">16</property>
-                    <property name="margin-top">12</property>
-                    <property name="margin-bottom">24</property>
-
-                    <child>
-                      <object class="GtkLabel" id="updated_label">
-                        <property name="label">Chargement…</property>
-                        <property name="xalign">0</property>
-                        <property name="css-classes">
-                          <style>dim-label</style>
-                          <style>caption</style>
-                        </property>
-                      </object>
-                    </child>
-
-                    <!-- Carte météo principale (Material, coins très arrondis) -->
-                    <child>
-                      <object class="GtkBox" id="card_main">
-                        <property name="orientation">vertical</property>
-                        <property name="spacing">2</property>
-                        <property name="css-classes">
-                          <style>card-main</style>
-                        </property>
-                        <child>
-                          <object class="GtkLabel" id="condition_label">
-                            <property name="label">—</property>
-                            <property name="xalign">0</property>
-                            <property name="css-classes">
-                              <style>condition</style>
-                            </property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkLabel" id="temp_label">
-                            <property name="label">—</property>
-                            <property name="xalign">0</property>
-                            <property name="css-classes">
-                              <style>temp-big</style>
-                            </property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkLabel" id="feels_label">
-                            <property name="label">Ressenti —</property>
-                            <property name="xalign">0</property>
-                            <property name="css-classes">
-                              <style>feels</style>
-                            </property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkLabel" id="daynight_label">
-                            <property name="label">Jour: — • Nuit: —</property>
-                            <property name="xalign">0</property>
-                            <property name="css-classes">
-                              <style>feels</style>
-                            </property>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
-
-                    <!-- Bannière d'alerte -->
-                    <child>
-                      <object class="GtkBox" id="warning_box">
-                        <property name="visible">false</property>
-                        <property name="spacing">10</property>
-                        <property name="css-classes">
-                          <style>warning</style>
-                        </property>
-                        <child>
-                          <object class="GtkLabel">
-                            <property name="label">⚠️</property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkLabel" id="warning_label">
-                            <property name="label">Alerte</property>
-                            <property name="xalign">0</property>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
-
-                    <!-- Prévisions quotidiennes -->
-                    <child>
-                      <object class="GtkLabel">
-                        <property name="label">📅  Prévisions quotidiennes</property>
-                        <property name="xalign">0</property>
-                        <property name="css-classes">
-                          <style>section-title</style>
-                        </property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkBox" id="daily_chips">
-                        <property name="orientation">horizontal</property>
-                        <property name="spacing">6</property>
-                        <property name="css-classes">
-                          <style>chips</style>
-                        </property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkScrolledWindow" id="daily_scroller">
-                        <property name="propagate-natural-height">true</property>
-                        <property name="hscrollbar-policy">automatic</property>
-                        <property name="vscrollbar-policy">never</property>
-                        <child>
-                          <object class="GtkBox" id="daily_box">
-                            <property name="orientation">horizontal</property>
-                            <property name="spacing">12</property>
-                            <property name="css-classes">
-                              <style>card</style>
-                            </property>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
-
-                    <!-- Prévisions horaires -->
-                    <child>
-                      <object class="GtkLabel">
-                        <property name="label">🕒  Prévisions horaires</property>
-                        <property name="xalign">0</property>
-                        <property name="css-classes">
-                          <style>section-title</style>
-                        </property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkBox" id="hourly_chips">
-                        <property name="orientation">horizontal</property>
-                        <property name="spacing">6</property>
-                        <property name="css-classes">
-                          <style>chips</style>
-                        </property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkScrolledWindow" id="hourly_scroller">
-                        <property name="propagate-natural-height">true</property>
-                        <property name="hscrollbar-policy">automatic</property>
-                        <property name="vscrollbar-policy">never</property>
-                        <child>
-                          <object class="GtkBox" id="hourly_box">
-                            <property name="orientation">horizontal</property>
-                            <property name="spacing">12</property>
-                            <property name="css-classes">
-                              <style>card</style>
-                            </property>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
-
-                    <!-- Détails (cartes style Material) -->
-                    <child>
-                      <object class="GtkLabel">
-                        <property name="label">Détails</property>
-                        <property name="xalign">0</property>
-                        <property name="css-classes">
-                          <style>section-title</style>
-                        </property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkGrid" id="details_grid">
-                        <property name="column-spacing">12</property>
-                        <property name="row-spacing">12</property>
-                        <property name="column-homogeneous">true</property>
-                      </object>
-                    </child>
-
-                    <child>
-                      <object class="GtkLabel">
-                        <property name="label">Données : Open-Meteo • Inspiré de Breezy Weather (Android)</property>
-                        <property name="xalign">0.5</property>
-                        <property name="wrap">true</property>
-                        <property name="css-classes">
-                          <style>dim-label</style>
-                          <style>caption</style>
-                        </property>
-                      </object>
-                    </child>
-
-                  </object>
-                </child>
+      <object class="AdwToolbarView">
+        <!-- Barre de titre : slot top-bar (remplace l'ancien type titlebar de GTK3) -->
+        <child type="top-bar">
+          <object class="AdwHeaderBar">
+            <child type="start">
+              <object class="GtkMenuButton" id="btn_menu">
+                <property name="icon-name">open-menu-symbolic</property>
+                <property name="tooltip-text">Menu</property>
+              </object>
+            </child>
+            <property name="title-widget">
+              <object class="GtkLabel" id="city_label">
+                <property name="label">Breezy Weather</property>
+                <property name="ellipsize">end</property>
+              </object>
+            </property>
+            <child type="end">
+              <object class="GtkButton" id="btn_refresh">
+                <property name="icon-name">view-refresh-symbolic</property>
+                <property name="tooltip-text">Actualiser</property>
+              </object>
+            </child>
+            <child type="end">
+              <object class="GtkButton" id="btn_search">
+                <property name="icon-name">system-search-symbolic</property>
+                <property name="tooltip-text">Rechercher une ville</property>
               </object>
             </child>
           </object>
         </child>
+
+        <!-- Contenu : fond animé (base) + contenu défilant par-dessus -->
+        <child>
+          <object class="GtkOverlay">
+            <property name="hexpand">true</property>
+            <property name="vexpand">true</property>
+
+            <child>
+              <object class="GtkDrawingArea" id="bg_area">
+                <property name="hexpand">true</property>
+                <property name="vexpand">true</property>
+                <property name="halign">fill</property>
+                <property name="valign">fill</property>
+              </object>
+            </child>
+
+            <child>
+              <object class="AdwToastOverlay" id="toast_overlay">
+                <property name="hexpand">true</property>
+                <property name="vexpand">true</property>
+                <child>
+                  <object class="GtkScrolledWindow">
+                    <property name="propagate-natural-height">false</property>
+                    <property name="hscrollbar-policy">never</property>
+                    <property name="hexpand">true</property>
+                    <property name="vexpand">true</property>
+                    <child>
+                      <object class="AdwClamp">
+                        <property name="maximum-size">720</property>
+                        <property name="tightening-threshold">600</property>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">12</property>
+                            <property name="margin-start">16</property>
+                            <property name="margin-end">16</property>
+                            <property name="margin-top">12</property>
+                            <property name="margin-bottom">24</property>
+
+                            <child>
+                              <object class="GtkLabel" id="updated_label">
+                                <property name="label">Chargement…</property>
+                                <property name="xalign">0</property>
+                              </object>
+                            </child>
+
+                            <!-- Bloc météo actuel, centré sur le fond animé -->
+                            <child>
+                              <object class="GtkLabel" id="condition_label">
+                                <property name="label">—</property>
+                                <property name="xalign">0.5</property>
+                                <property name="justify">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="orientation">horizontal</property>
+                                <property name="spacing">6</property>
+                                <property name="halign">center</property>
+                                <child>
+                                  <object class="GtkLabel" id="temp_label">
+                                    <property name="label">—</property>
+                                    <property name="valign">start</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkLabel" id="unit_label">
+                                    <property name="label">°C</property>
+                                    <property name="valign">start</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="feels_label">
+                                <property name="label">Ressenti —</property>
+                                <property name="xalign">0.5</property>
+                                <property name="justify">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="daynight_label">
+                                <property name="label">Jour: — • Nuit: —</property>
+                                <property name="xalign">0.5</property>
+                                <property name="justify">center</property>
+                              </object>
+                            </child>
+
+                            <!-- Bannière d'alerte -->
+                            <child>
+                              <object class="GtkBox" id="warning_box">
+                                <property name="visible">false</property>
+                                <property name="spacing">10</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">⚠</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkLabel" id="warning_label">
+                                    <property name="label">Alerte</property>
+                                    <property name="xalign">0</property>
+                                    <property name="wrap">true</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- Carte prévisions horaires -->
+                            <child>
+                              <object class="GtkBox" id="hourly_card">
+                                <property name="orientation">vertical</property>
+                                <property name="spacing">10</property>
+                                <child>
+                                  <object class="GtkLabel" id="hourly_title">
+                                    <property name="label">🕐  Prévisions heure par heure</property>
+                                    <property name="xalign">0</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox" id="hourly_chips">
+                                    <property name="orientation">horizontal</property>
+                                    <property name="spacing">6</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkScrolledWindow" id="hourly_scroller">
+                                    <property name="propagate-natural-height">true</property>
+                                    <property name="hscrollbar-policy">automatic</property>
+                                    <property name="vscrollbar-policy">never</property>
+                                    <child>
+                                      <object class="GtkBox">
+                                        <property name="orientation">vertical</property>
+                                        <property name="spacing">2</property>
+                                        <child>
+                                          <object class="GtkBox" id="hourly_box">
+                                            <property name="orientation">horizontal</property>
+                                            <property name="spacing">0</property>
+                                          </object>
+                                        </child>
+                                        <child>
+                                          <object class="GtkDrawingArea" id="hourly_chart">
+                                            <property name="height-request">118</property>
+                                          </object>
+                                        </child>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- Carte prévisions quotidiennes -->
+                            <child>
+                              <object class="GtkBox" id="daily_card">
+                                <property name="orientation">vertical</property>
+                                <property name="spacing">10</property>
+                                <child>
+                                  <object class="GtkLabel" id="daily_title">
+                                    <property name="label">📅  Prévisions quotidiennes</property>
+                                    <property name="xalign">0</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox" id="daily_chips">
+                                    <property name="orientation">horizontal</property>
+                                    <property name="spacing">6</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkScrolledWindow" id="daily_scroller">
+                                    <property name="propagate-natural-height">true</property>
+                                    <property name="hscrollbar-policy">automatic</property>
+                                    <property name="vscrollbar-policy">never</property>
+                                    <child>
+                                      <object class="GtkBox" id="daily_box">
+                                        <property name="orientation">horizontal</property>
+                                        <property name="spacing">12</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- Détails -->
+                            <child>
+                              <object class="GtkLabel" id="details_title">
+                                <property name="label">Détails</property>
+                                <property name="xalign">0</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkGrid" id="details_grid">
+                                <property name="column-spacing">12</property>
+                                <property name="row-spacing">12</property>
+                                <property name="column-homogeneous">true</property>
+                              </object>
+                            </child>
+
+                            <child>
+                              <object class="GtkLabel" id="footer_label">
+                                <property name="label">Données : Open-Meteo • Inspiré de Breezy Weather (Android)</property>
+                                <property name="xalign">0.5</property>
+                                <property name="wrap">true</property>
+                                <property name="justify">center</property>
+                              </object>
+                            </child>
+
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+
+          </object>
+        </child>
       </object>
     </child>
-  </template>
+  </object>
 
   <!-- Popover de recherche de ville -->
   <object class="GtkPopover" id="search_popover">
@@ -279,10 +297,6 @@
           <object class="GtkLabel" id="search_hint">
             <property name="label">Entrée pour valider</property>
             <property name="xalign">0</property>
-            <property name="css-classes">
-              <style>dim-label</style>
-              <style>caption</style>
-            </property>
           </object>
         </child>
       </object>

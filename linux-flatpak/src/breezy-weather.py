@@ -10,6 +10,7 @@ Lancement Flatpak :       voir ../org.breezyweather.BreezyWeather.yml
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 import threading
@@ -74,6 +75,185 @@ def save_config(cfg: dict) -> None:
         pass
 
 
+def _lerp(a: float, b: float, t: float) -> float:
+    return a + (b - a) * t
+
+
+def _lerp_color(c1, c2, t: float):
+    return tuple(_lerp(c1[i], c2[i], t) for i in range(3))
+
+
+def _hash01(n: float) -> float:
+    """Nombre pseudo-aléatoire déterministe dans [0, 1) pour les particules."""
+    x = math.sin(n * 127.1 + 311.7) * 43758.5453
+    return x - math.floor(x)
+
+
+class AnimatedBackground:
+    """Fond Material animé (dégradé + cercles dérivants + effets météo).
+
+    La palette change selon la condition actuelle (transition douce de
+    ~1,5 s), les effets (soleil, pluie, neige, étoiles, brouillard…)
+    sont dessinés au Caire dans le drawfunc du GtkDrawingArea.
+
+    Signature GTK4/PyGObject du drawfunc : (area, cr, width, height, data).
+    """
+
+    PALETTES = {
+        #            haut                    bas
+        "clear":  ((0.30, 0.54, 0.86), (0.63, 0.79, 0.95)),
+        "partly": ((0.37, 0.51, 0.73), (0.18, 0.24, 0.39)),
+        "cloud":  ((0.45, 0.52, 0.62), (0.24, 0.30, 0.39)),
+        "fog":    ((0.62, 0.68, 0.75), (0.43, 0.48, 0.56)),
+        "rain":   ((0.24, 0.32, 0.48), (0.10, 0.14, 0.22)),
+        "snow":   ((0.52, 0.66, 0.84), (0.79, 0.87, 0.95)),
+        "storm":  ((0.17, 0.17, 0.29), (0.05, 0.05, 0.10)),
+        "night":  ((0.05, 0.08, 0.20), (0.11, 0.15, 0.31)),
+    }
+
+    def __init__(self, area: Gtk.DrawingArea):
+        self.area = area
+        self.key = "partly"
+        self._from = self.PALETTES[self.key]
+        self._to = self.PALETTES[self.key]
+        self._t0 = GLib.get_monotonic_time()
+        area.set_draw_func(self._draw, None, None)
+        GLib.timeout_add(50, self._tick)
+
+    def set_condition(self, key: str) -> None:
+        if key == self.key or key not in self.PALETTES:
+            return
+        self._from = self._palette_now()
+        self._to = self.PALETTES[key]
+        self.key = key
+        self._t0 = GLib.get_monotonic_time()
+        self.area.queue_draw()
+
+    def _palette_now(self):
+        elapsed = (GLib.get_monotonic_time() - self._t0) / 1_500_000.0
+        t = min(1.0, max(0.0, elapsed))
+        t = t * t * (3 - 2 * t)  # smoothstep
+        return (_lerp_color(self._from[0], self._to[0], t),
+                _lerp_color(self._from[1], self._to[1], t))
+
+    def _tick(self) -> bool:
+        self.area.queue_draw()
+        return True
+
+    def _draw(self, area, cr, width, height, data) -> None:
+        if width <= 0 or height <= 0:
+            return
+        t = GLib.get_monotonic_time() / 1_000_000.0
+        top, bottom = self._palette_now()
+
+        gradient = cr.create_linear_pattern(0, 0, 0, height)
+        gradient.add_color_stop_rgba(0.0, *top, 1.0)
+        gradient.add_color_stop_rgba(1.0, *bottom, 1.0)
+        cr.set_source(gradient)
+        cr.rectangle(0, 0, width, height)
+        cr.fill()
+
+        # Grands cercles pâles qui dérivent lentement (motif de la capture)
+        scale = max(width, 1) / 430.0
+        blobs = [(0.18, 0.02, 150), (0.55, -0.05, 190), (0.85, 0.10, 130),
+                 (0.35, 0.28, 110), (0.95, 0.45, 160)]
+        for i, (fx, fy, r) in enumerate(blobs):
+            x = fx * width + math.sin(t * 0.11 + i * 1.7) * 26
+            y = fy * height + math.cos(t * 0.09 + i * 2.3) * 16
+            alpha = 0.055 + 0.018 * math.sin(t * 0.35 + i)
+            cr.arc(x, y, r * scale, 0, 2 * math.pi)
+            cr.set_source_rgba(1.0, 1.0, 1.0, alpha)
+            cr.fill()
+
+        key = self.key
+        if key == "clear":
+            self._draw_sun(cr, width, height, t)
+        elif key == "night":
+            self._draw_stars(cr, width, height, t)
+        elif key in ("rain", "storm"):
+            self._draw_rain(cr, width, height, t)
+            if key == "storm":
+                flash = max(0.0, math.sin(t * 0.6)) ** 24
+                if flash > 0.02:
+                    cr.set_source_rgba(0.9, 0.92, 1.0, flash * 0.13)
+                    cr.rectangle(0, 0, width, height)
+                    cr.fill()
+        elif key == "snow":
+            self._draw_snow(cr, width, height, t)
+        elif key == "fog":
+            self._draw_fog(cr, width, height, t)
+        elif key in ("partly", "cloud"):
+            self._draw_clouds(cr, width, height, t)
+
+    @staticmethod
+    def _draw_sun(cr, width, height, t) -> None:
+        cx, cy = width * 0.78, height * 0.16
+        radius = min(width, height) * 0.55 * (1 + 0.03 * math.sin(t * 0.8))
+        glow = cr.create_radial_pattern(cx, cy, 10, cx, cy, radius)
+        glow.add_color_stop_rgba(0.0, 1.0, 0.85, 0.45)
+        glow.add_color_stop_rgba(1.0, 1.0, 0.75, 0.25, 0.0)
+        cr.set_source(glow)
+        cr.arc(cx, cy, radius, 0, 2 * math.pi)
+        cr.fill()
+
+    @staticmethod
+    def _draw_stars(cr, width, height, t) -> None:
+        cr.set_source_rgba(1.0, 1.0, 1.0, 0.85)
+        for i in range(80):
+            x = _hash01(i * 3.1) * width
+            y = _hash01(i * 7.7) * height * 0.75
+            r = 0.8 + _hash01(i * 13.3) * 1.4
+            alpha = 0.25 + 0.55 * abs(math.sin(t * (0.6 + _hash01(i)) + i))
+            cr.set_source_rgba(1.0, 1.0, 1.0, alpha * 0.8)
+            cr.arc(x, y, r, 0, 2 * math.pi)
+            cr.fill()
+
+    @staticmethod
+    def _draw_rain(cr, width, height, t) -> None:
+        cr.set_line_width(1.4)
+        cr.set_source_rgba(1.0, 1.0, 1.0, 0.18)
+        cr.new_path()
+        for i in range(46):
+            speed = 480 + (i % 5) * 95
+            x = ((i * 173 + t * speed) % (width + 90)) - 45
+            y = ((i * 311 + t * speed * 1.65) % (height + 60)) - 30
+            cr.move_to(x, y)
+            cr.line_to(x - 6, y + 18)
+        cr.stroke()
+
+    @staticmethod
+    def _draw_snow(cr, width, height, t) -> None:
+        for i in range(55):
+            speed = 35 + _hash01(i * 5.5) * 55
+            y = (i * 97 + t * speed) % (height + 10) - 5
+            x = _hash01(i * 9.3) * width + math.sin(t * 0.9 + i) * 12
+            r = 1.2 + _hash01(i * 3.7) * 2.0
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.75)
+            cr.arc(x, y, r, 0, 2 * math.pi)
+            cr.fill()
+
+    @staticmethod
+    def _draw_fog(cr, width, height, t) -> None:
+        for i in range(6):
+            y = height * (0.15 + i * 0.15) + math.sin(t * 0.25 + i * 1.4) * 10
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.07)
+            cr.rectangle(-20, y, width + 40, 34)
+            cr.fill()
+
+    @staticmethod
+    def _draw_clouds(cr, width, height, t) -> None:
+        for i in range(5):
+            cx = ((_hash01(i * 4.1) * width + t * (12 + i * 5)) % (width + 320)) - 160
+            cy = height * (0.10 + i * 0.09)
+            cr.save()
+            cr.translate(cx, cy)
+            cr.scale(1.9, 0.55)
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.10 - i * 0.01)
+            cr.arc(0, 0, 90 + i * 16, 0, 2 * math.pi)
+            cr.fill()
+            cr.restore()
+
+
 class BreezyWindow:
     def __init__(self, app: Adw.Application):
         self.app = app
@@ -94,9 +274,10 @@ class BreezyWindow:
         self.toast_overlay: Adw.ToastOverlay = builder.get_object("toast_overlay")
         self.city_label = builder.get_object("city_label")
         self.updated_label = builder.get_object("updated_label")
-        self.card_main = builder.get_object("card_main")
+        self.bg_area = builder.get_object("bg_area")
         self.condition_label = builder.get_object("condition_label")
         self.temp_label = builder.get_object("temp_label")
+        self.unit_label = builder.get_object("unit_label")
         self.feels_label = builder.get_object("feels_label")
         self.daynight_label = builder.get_object("daynight_label")
         self.warning_box = builder.get_object("warning_box")
@@ -105,6 +286,11 @@ class BreezyWindow:
         self.daily_chips = builder.get_object("daily_chips")
         self.hourly_box = builder.get_object("hourly_box")
         self.hourly_chips = builder.get_object("hourly_chips")
+        self.hourly_card = builder.get_object("hourly_card")
+        self.hourly_title = builder.get_object("hourly_title")
+        self.hourly_chart = builder.get_object("hourly_chart")
+        self.daily_card = builder.get_object("daily_card")
+        self.daily_title = builder.get_object("daily_title")
         self.details_grid = builder.get_object("details_grid")
         self.search_popover = builder.get_object("search_popover")
         self.city_entry = builder.get_object("city_entry")
@@ -118,6 +304,15 @@ class BreezyWindow:
         self._setup_menu()
         self.search_popover.set_parent(self.btn_search)
         self.city_entry.connect("activate", self._on_city_entry)
+        self._search_hint = builder.get_object("search_hint")
+        self._details_title = builder.get_object("details_title")
+        self._footer_label = builder.get_object("footer_label")
+
+        self._apply_css_classes()
+        self._setup_dark()
+        self._chart_values: list[int] = []
+        self.bg = AnimatedBackground(self.bg_area)
+        self.hourly_chart.set_draw_func(self._draw_hourly_chart, None, None)
 
     # ---- theming -------------------------------------------------------
     def _load_css(self) -> None:
@@ -280,8 +475,8 @@ class BreezyWindow:
         self.condition_label.set_text(
             weather.weather_label(code) + ("" if is_day else " (nuit)"))
         temp = weather.to_display_temp(current.get("temperature_2m"), self.unit)
-        unit = "°F" if self.unit == "f" else "°C"
-        self.temp_label.set_text(f"{temp if temp is not None else '—'}{unit}")
+        self.temp_label.set_text(str(temp) if temp is not None else "—")
+        self.unit_label.set_text("°F" if self.unit == "f" else "°C")
         self.feels_label.set_text(
             f"Ressenti {weather.format_temp(current.get('apparent_temperature'), self.unit)}")
         tmax = (daily.get("temperature_2m_max") or [None])[0]
@@ -289,7 +484,7 @@ class BreezyWindow:
         self.daynight_label.set_text(
             f"Jour: {weather.format_temp(tmax, self.unit)} • "
             f"Nuit: {weather.format_temp(tmin, self.unit)}")
-        self._style_main_card(code, is_day)
+        self._set_weather_background(code, is_day)
 
         warning = weather.warning_for(current.get("temperature_2m"))
         self.warning_box.set_visible(bool(warning))
@@ -300,25 +495,61 @@ class BreezyWindow:
         self._render_hourly(hourly)
         self._render_details(current)
 
-    def _style_main_card(self, code: int, is_day: bool) -> None:
-        """Dégradé Material selon condition : classe bg-* définie dans style.css."""
-        if not is_day:
-            key = "night"
-        elif code == 0:
-            key = "clear"
-        elif 95 <= code <= 99:
+    def _apply_css_classes(self) -> None:
+        """Classes CSS posées en Python (aucune dans le fichier .ui)."""
+        mapping = [
+            (self.city_label, ["title"]),
+            (self.updated_label, ["hero-updated"]),
+            (self.condition_label, ["hero-condition"]),
+            (self.temp_label, ["temp-big"]),
+            (self.unit_label, ["temp-unit"]),
+            (self.feels_label, ["hero-sub"]),
+            (self.daynight_label, ["hero-sub"]),
+            (self.warning_box, ["warning"]),
+            (self.hourly_card, ["forecast-card"]),
+            (self.daily_card, ["forecast-card"]),
+            (self.hourly_title, ["card-title"]),
+            (self.daily_title, ["card-title"]),
+            (self._details_title, ["section-on-bg"]),
+            (self._footer_label, ["footer-on-bg"]),
+            (self._search_hint, ["dim-label"]),
+        ]
+        for widget, classes in mapping:
+            if widget is not None:
+                widget.set_css_classes(classes)
+
+    def _setup_dark(self) -> None:
+        """Bascule la classe CSS "dark" selon libadwaita (remplace les media queries)."""
+        manager = Adw.StyleManager.get_default()
+
+        def apply_dark(*_args) -> None:
+            if manager.get_dark():
+                self.window.add_css_class("dark")
+            else:
+                self.window.remove_css_class("dark")
+
+        manager.connect("notify::dark", apply_dark)
+        apply_dark()
+
+    def _set_weather_background(self, code: int, is_day: bool) -> None:
+        """Choisit la palette/effets du fond animé selon la météo actuelle."""
+        if 95 <= code <= 99:
             key = "storm"
-        elif 71 <= code <= 87:
+        elif code in (71, 73, 75, 77, 85, 86):
             key = "snow"
         elif 51 <= code <= 67 or 80 <= code <= 82:
             key = "rain"
+        elif code in (45, 48):
+            key = "fog"
+        elif not is_day:
+            key = "night" if code <= 2 else "cloud"
+        elif code == 0:
+            key = "clear"
+        elif code <= 2:
+            key = "partly"
         else:
             key = "cloud"
-        # Le CSS GTK ne permet pas de changer le dégradé par classe nommée
-        # dynamiquement de façon fiable : on applique une classe dédiée.
-        for cls in ("bg-clear", "bg-night", "bg-cloud", "bg-rain", "bg-snow", "bg-storm"):
-            self.card_main.remove_css_class(cls)
-        self.card_main.add_css_class(f"bg-{key}")
+        self.bg.set_condition(key)
 
     def _metric_value(self, day: dict, i: int) -> tuple[str, float | None, float | None]:
         """Retourne (texte principal, valeur max, valeur min) selon le chip actif."""
@@ -355,21 +586,25 @@ class BreezyWindow:
 
     def _render_hourly(self, hourly: dict) -> None:
         self._clear(self.hourly_box)
-        for item in weather.upcoming_hours(hourly, limit=24):
+        items = weather.upcoming_hours(hourly, limit=24)
+        values: list[int] = []
+        for item in items:
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
-            box.set_size_request(70, -1)
-            box.append(self._label(item["time"].strftime("%Hh"), "hour-time", align_center=True))
+            box.set_size_request(64, -1)
+            box.append(self._label(item["time"].strftime("%H:%M"), "hour-time", align_center=True))
             box.append(self._label(weather.weather_icon(item["code"] or 3, item["is_day"]),
                                    "hour-icon", align_center=True))
-            if self.metric == "vent":
-                text = weather.format_wind(item["wind"], self.unit)
-                value = item["wind"]
-            else:
-                text = weather.format_temp(item["temperature"], self.unit)
-                value = item["temperature"]
-            box.append(self._label(text, "hour-temp", align_center=True))
-            box.append(self._sparkline(value, None))
             self.hourly_box.append(box)
+            raw = item["wind"] if self.metric == "vent" else item["temperature"]
+            if self.metric == "vent":
+                values.append(round(raw) if raw is not None else 0)
+            else:
+                disp = weather.to_display_temp(raw, self.unit)
+                values.append(disp if disp is not None else 0)
+        # Graphique continu sous les colonnes (mêmes centres x = i*64 + 32)
+        self._chart_values = values
+        self.hourly_chart.set_size_request(max(64, len(items) * 64), 118)
+        self.hourly_chart.queue_draw()
 
     def _render_details(self, current: dict) -> None:
         self._clear(self.details_grid)
@@ -437,7 +672,7 @@ class BreezyWindow:
         if not vals:
             return area
 
-        def draw(_area, cr, width, height):
+        def draw(_area, cr, width, height, _data):
             all_vals = [v for v in (value, value2) if v is not None]
             vmin, vmax = min(all_vals), max(all_vals)
             span = (vmax - vmin) or 1.0
@@ -465,8 +700,77 @@ class BreezyWindow:
                 cr.line_to(x2, y2 + 10)
             cr.stroke()
 
-        area.set_draw_func(draw, None)
+        area.set_draw_func(draw, None, None)
         return area
+
+    def _draw_hourly_chart(self, area, cr, width, height, data) -> None:
+        """Courbe horaire continue façon capture : ligne cyan lissée,
+        remplissage dégradé dessous, températures sous chaque point."""
+        values = self._chart_values
+        if len(values) < 2 or width <= 0 or height <= 0:
+            return
+        top_pad, bottom_pad = 14.0, 30.0
+        vmin = min(values) - 1.0
+        vmax = max(values) + 1.0
+        span = (vmax - vmin) or 1.0
+        step = width / len(values)
+        points = []
+        for i, v in enumerate(values):
+            x = step * i + step / 2
+            y = top_pad + (1.0 - (v - vmin) / span) * (height - top_pad - bottom_pad)
+            points.append((x, y))
+
+        def trace_curve() -> None:
+            cr.move_to(*points[0])
+            for i in range(len(points) - 1):
+                p0 = points[i - 1] if i > 0 else points[i]
+                p1 = points[i]
+                p2 = points[i + 1]
+                p3 = points[i + 2] if i + 2 < len(points) else p2
+                c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+                c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+                cr.curve_to(c1[0], c1[1], c2[0], c2[1], p2[0], p2[1])
+
+        # Remplissage dégradé sous la courbe
+        bottom = height - bottom_pad + 4
+        cr.new_path()
+        trace_curve()
+        cr.line_to(points[-1][0], bottom)
+        cr.line_to(points[0][0], bottom)
+        cr.close_path()
+        fill = cr.create_linear_pattern(0, top_pad, 0, bottom)
+        fill.add_color_stop_rgba(0.0, 0.13, 0.71, 0.94, 0.32)
+        fill.add_color_stop_rgba(1.0, 0.13, 0.71, 0.94, 0.0)
+        cr.set_source(fill)
+        cr.fill()
+
+        # Lignes verticales de grille, très discrètes
+        cr.set_line_width(1.0)
+        cr.set_source_rgba(1.0, 1.0, 1.0, 0.07)
+        cr.new_path()
+        for x, y in points:
+            cr.move_to(x, y + 8)
+            cr.line_to(x, bottom)
+        cr.stroke()
+
+        # Courbe
+        cr.new_path()
+        trace_curve()
+        cr.set_line_width(3.0)
+        cr.set_line_cap(1)   # ROUND
+        cr.set_line_join(1)  # ROUND
+        cr.set_source_rgba(0.15, 0.75, 0.95, 1.0)
+        cr.stroke()
+
+        # Températures sous les points
+        cr.select_font_face("Sans", 0, 1)  # NORMAL, BOLD
+        cr.set_font_size(12)
+        cr.set_source_rgba(0.92, 0.95, 1.0, 0.95)
+        for (x, _y), v in zip(points, values):
+            label = f"{v}°"
+            ext = cr.text_extents(label)
+            cr.move_to(x - ext.width / 2, height - 10)
+            cr.show_text(label)
 
     def _toast(self, text: str) -> None:
         self.toast_overlay.add_toast(Adw.Toast.new(text))
