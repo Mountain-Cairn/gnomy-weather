@@ -100,7 +100,6 @@ jobs:
           flatpak-builder \
             --repo=flatpak-repo \
             --force-clean \
-            --disable-rofiles \
             --install-deps-from=flathub \
             build-dir \
             "${MANIFEST}"
