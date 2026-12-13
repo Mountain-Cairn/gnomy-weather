@@ -27,27 +27,30 @@
       <object class="AdwNavigationSplitView" id="split_view">
         <property name="collapsed">false</property>
         <property name="sidebar-width-fraction">0.30</property>
+        <property name="min-sidebar-width">260</property>
+        <property name="max-sidebar-width">340</property>
 
         <!-- ================= Barre laterale (toujours ouverte) ================= -->
         <child type="sidebar">
           <object class="AdwNavigationPage" id="sidebar_page">
-            <property name="title">Gnomy Weather</property>
+            <property name="title">Gnomy</property>
             <child>
               <object class="AdwToolbarView">
                 <child type="top-bar">
                   <object class="AdwHeaderBar">
-                    <property name="title-widget">
-                      <object class="GtkLabel" id="sidebar_title">
-                        <property name="label">Gnomy Weather</property>
-                        <property name="ellipsize">end</property>
-                      </object>
-                    </property>
-                    <child type="end">
+                    <property name="show-close-button">false</property>
+                    <child type="start">
                       <object class="GtkButton" id="btn_search_sidebar">
                         <property name="icon-name">system-search-symbolic</property>
                         <property name="tooltip-text">Rechercher et ajouter une ville</property>
                       </object>
                     </child>
+                    <property name="title-widget">
+                      <object class="GtkLabel" id="sidebar_title">
+                        <property name="label">Gnomy</property>
+                        <property name="ellipsize">end</property>
+                      </object>
+                    </property>
                     <child type="end">
                       <object class="GtkMenuButton" id="btn_menu">
                         <property name="icon-name">open-menu-symbolic</property>
@@ -69,13 +72,6 @@
                     <property name="vexpand">true</property>
 
                     <child>
-                      <object class="GtkLabel" id="cities_title">
-                        <property name="label">Villes ajoutées</property>
-                        <property name="xalign">0</property>
-                      </object>
-                    </child>
-
-                    <child>
                       <object class="GtkScrolledWindow">
                         <property name="vexpand">true</property>
                         <property name="hscrollbar-policy">never</property>
@@ -88,13 +84,6 @@
                       </object>
                     </child>
 
-                    <child>
-                      <object class="GtkLabel" id="cities_hint">
-                        <property name="label">Utilisez la recherche (en haut) pour ajouter une ville.</property>
-                        <property name="xalign">0</property>
-                        <property name="wrap">true</property>
-                      </object>
-                    </child>
                   </object>
                 </child>
               </object>
@@ -110,6 +99,7 @@
               <object class="AdwToolbarView">
                 <child type="top-bar">
                   <object class="AdwHeaderBar" id="content_header">
+                    <property name="show-close-button">false</property>
                     <property name="title-widget">
                       <object class="GtkLabel" id="city_label">
                         <property name="label">Gnomy Weather</property>
@@ -120,6 +110,12 @@
                       <object class="GtkButton" id="btn_refresh">
                         <property name="icon-name">view-refresh-symbolic</property>
                         <property name="tooltip-text">Actualiser</property>
+                      </object>
+                    </child>
+                    <child type="end">
+                      <object class="GtkButton" id="btn_close">
+                        <property name="icon-name">window-close-symbolic</property>
+                        <property name="tooltip-text">Fermer la fenêtre</property>
                       </object>
                     </child>
                   </object>
@@ -164,6 +160,15 @@
                             <child>
                               <object class="GtkSearchEntry" id="welcome_entry">
                                 <property name="placeholder-text">Rechercher une ville…</property>
+                                <property name="width-request">440</property>
+                                <property name="halign">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="suggestion_box">
+                                <property name="orientation">vertical</property>
+                                <property name="spacing">8</property>
+                                <property name="visible">false</property>
                                 <property name="width-request">440</property>
                                 <property name="halign">center</property>
                               </object>
@@ -413,30 +418,4 @@
     </child>
   </object>
 
-  <!-- Liste déroulante des suggestions (ancree a la recherche d'accueil) -->
-  <object class="GtkPopover" id="suggestion_popover">
-    <property name="autohide">true</property>
-    <child>
-      <object class="GtkBox">
-        <property name="orientation">vertical</property>
-        <property name="spacing">6</property>
-        <property name="margin-start">8</property>
-        <property name="margin-end">8</property>
-        <property name="margin-top">8</property>
-        <property name="margin-bottom">8</property>
-        <child>
-          <object class="GtkScrolledWindow">
-            <property name="max-content-height">320</property>
-            <property name="propagate-natural-height">true</property>
-            <property name="hscrollbar-policy">never</property>
-            <child>
-              <object class="GtkListBox" id="suggestion_list">
-                <property name="width-request">440</property>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-  </object>
 </interface>

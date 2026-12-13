@@ -369,26 +369,22 @@ class GnomyWindow:
         self._welcome_sub = builder.get_object("welcome_sub")
         self.welcome_entry = builder.get_object("welcome_entry")
         self._welcome_hint = builder.get_object("welcome_hint")
-        self.suggestion_popover = builder.get_object("suggestion_popover")
-        self.suggestion_list = builder.get_object("suggestion_list")
+        self.suggestion_box = builder.get_object("suggestion_box")
         self._hero_box = builder.get_object("hero_box")
         self._content_header = builder.get_object("content_header")
         self.btn_search = builder.get_object("btn_search_sidebar")
         self.city_list = builder.get_object("city_list")
         self._sidebar_title = builder.get_object("sidebar_title")
         self._sidebar_box = builder.get_object("sidebar_box")
-        self._cities_title = builder.get_object("cities_title")
-        self._cities_hint = builder.get_object("cities_hint")
         self.btn_refresh = builder.get_object("btn_refresh")
+        self.btn_close = builder.get_object("btn_close")
         self.btn_menu = builder.get_object("btn_menu")
 
         self._load_css()
         self._setup_chips()
         self._setup_buttons()
         self._setup_menu()
-        self.suggestion_popover.set_parent(self.welcome_entry)
         self.welcome_entry.connect("search-changed", self._on_welcome_search_changed)
-        self.suggestion_list.connect("row-activated", self._on_suggestion_activated)
         self._search_source = None
         self._suggestion_places: list[dict] = []
         self._details_title = builder.get_object("details_title")
@@ -432,6 +428,7 @@ class GnomyWindow:
         menu.append("Thème clair / sombre", "app.toggle-theme")
         menu.append("Passer en °F / °C", "app.toggle-unit")
         menu.append("Rechercher une ville", "app.search")
+        menu.append("Fermer la fenêtre", "app.quit")
         menu.append("À propos", "app.about")
         self.btn_menu.set_menu_model(menu)
 
@@ -481,6 +478,7 @@ class GnomyWindow:
     # ---- boutons / recherche ------------------------------------------
     def _setup_buttons(self) -> None:
         self.btn_refresh.connect("clicked", lambda *_: self.refresh())
+        self.btn_close.connect("clicked", lambda *_: self.app.quit())
         self.btn_search.connect("clicked", lambda *_: self._open_search())
 
     # ---- Navigation accueil / météo ------------------------------------
@@ -502,7 +500,6 @@ class GnomyWindow:
         query = entry.get_text().strip()
         if len(query) < 2:
             self._clear_suggestions()
-            self.suggestion_popover.popdown()
             return
 
         def fire() -> bool:
@@ -517,17 +514,17 @@ class GnomyWindow:
         self._search_source = GLib.timeout_add(350, fire)
 
     def _clear_suggestions(self) -> None:
-        child = self.suggestion_list.get_first_child()
+        child = self.suggestion_box.get_first_child()
         while child is not None:
             nxt = child.get_next_sibling()
-            self.suggestion_list.remove(child)
+            self.suggestion_box.remove(child)
             child = nxt
         self._suggestion_places = []
+        self.suggestion_box.set_visible(False)
 
     def _on_suggestions(self, results) -> None:
         self._clear_suggestions()
         if not results:
-            self.suggestion_popover.popdown()
             self._welcome_hint.set_text("Aucun résultat pour cette ville.")
             return
         self._welcome_hint.set_text(
@@ -535,10 +532,13 @@ class GnomyWindow:
         for place in results[:5]:
             self._suggestion_places.append(place)
             self._build_suggestion_row(place)
-        self.suggestion_popover.popup()
+        self.suggestion_box.set_visible(True)
 
     def _build_suggestion_row(self, place: dict) -> None:
-        row = Gtk.ListBoxRow()
+        # Carte intégrée sous la recherche (pas de popover : aucun cadre parasite)
+        button = Gtk.Button(
+            css_classes=["flat", "suggestion-card-btn"], hexpand=True)
+        button.connect("clicked", lambda _b, p=place: self._on_suggestion_chosen(p))
         overlay = GtkOverlay()
         area = GtkDrawingArea()
         area.set_size_request(-1, 68)
@@ -560,8 +560,8 @@ class GnomyWindow:
         content.append(sub_label)
         overlay.set_child(area)
         overlay.add_overlay(content)
-        row.set_child(overlay)
-        self.suggestion_list.append(row)
+        button.set_child(overlay)
+        self.suggestion_box.append(button)
 
         # Fond animé de la carte : météo réelle de la ville candidate.
         bg = AnimatedBackground(
@@ -581,12 +581,8 @@ class GnomyWindow:
             None,
         )
 
-    def _on_suggestion_activated(self, _list, row) -> None:
-        index = row.get_index()
-        if not (0 <= index < len(self._suggestion_places)):
-            return
-        place = self._suggestion_places[index]
-        self.suggestion_popover.popdown()
+    def _on_suggestion_chosen(self, place: dict) -> None:
+        self._clear_suggestions()
         self._add_place(place)
 
     def _add_place(self, place: dict) -> None:
@@ -620,6 +616,7 @@ class GnomyWindow:
         save_config(self.cfg)
 
     def _render_city_list(self) -> None:
+        # Lignes façon Réglages GNOME : lieu + sa météo, carte animée à côté.
         child = self.city_list.get_first_child()
         while child is not None:
             nxt = child.get_next_sibling()
@@ -627,10 +624,37 @@ class GnomyWindow:
             child = nxt
         rows = []
         for i, place in enumerate(self.places):
-            row = Adw.ActionRow.new()
-            row.set_title(place.get("name") or "Ma position")
-            row.set_subtitle(place.get("country") or "")
-            row.set_activatable(True)
+            row = Gtk.ListBoxRow()
+            box = Gtk.Box(
+                orientation=Gtk.Orientation.HORIZONTAL, spacing=12,
+                margin_start=6, margin_end=6, margin_top=5, margin_bottom=5,
+            )
+            labels = Gtk.Box(
+                orientation=Gtk.Orientation.VERTICAL, spacing=1,
+                valign=Gtk.Align.CENTER, hexpand=True,
+            )
+            name_label = Gtk.Label(
+                label=place.get("name") or "Ma position", xalign=0,
+                ellipsize=2,  # END
+            )
+            name_label.set_css_classes(["city-name"])
+            sub_label = Gtk.Label(label=place.get("country") or "", xalign=0)
+            sub_label.set_css_classes(["dim-label"])
+            labels.append(name_label)
+            labels.append(sub_label)
+
+            # Mini-carte météo animée de ce lieu, à côté du nom
+            overlay = Gtk.Overlay(
+                valign=Gtk.Align.CENTER, css_classes=["city-weather-card"])
+            area = Gtk.DrawingArea()
+            area.set_size_request(78, 46)
+            area.set_valign(Gtk.Align.CENTER)
+            emoji = Gtk.Label(
+                label="☁️", halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+            emoji.set_css_classes(["city-card-emoji"])
+            overlay.set_child(area)
+            overlay.add_overlay(emoji)
+
             remove_btn = Gtk.Button(
                 icon_name="user-trash-symbolic",
                 tooltip_text="Retirer la ville",
@@ -638,9 +662,30 @@ class GnomyWindow:
                 css_classes=["flat"],
             )
             remove_btn.connect("clicked", lambda _b, idx=i: self._remove_city(idx))
-            row.add_suffix(remove_btn)
+            box.append(labels)
+            box.append(overlay)
+            box.append(remove_btn)
+            row.set_child(box)
             self.city_list.append(row)
             rows.append(row)
+
+            bg = AnimatedBackground(area)
+
+            def apply_weather(data, _bg=bg, _emoji=emoji, _sub=sub_label):
+                current = (data or {}).get("current") or {}
+                code = current.get("weather_code", 3)
+                is_day = bool(current.get("is_day", 1))
+                _bg.set_condition(weather_bg_key(code, is_day))
+                _emoji.set_text(weather.weather_icon(code, is_day))
+                temp = weather.format_temp(current.get("temperature_2m"), self.unit)
+                _sub.set_text(f"{temp} • {weather.weather_label(code)}")
+
+            self._run_async(
+                lambda p=place: weather.fetch_forecast(
+                    float(p["latitude"]), float(p["longitude"])),
+                apply_weather,
+                None,
+            )
         if rows and 0 <= self.current_index < len(rows):
             self.city_list.select_row(rows[self.current_index])
 
@@ -778,8 +823,8 @@ class GnomyWindow:
             (self.daily_title, ["card-title"]),
             (self._details_title, ["section-on-bg"]),
             (self._footer_label, ["footer-on-bg"]),
-            (self._cities_title, ["sidebar-title"]),
-            (self._cities_hint, ["dim-label"]),
+            (self._sidebar_title, ["title"]),
+            (self.city_list, ["navigation-sidebar"]),
             (self._welcome_title, ["welcome-title"]),
             (self._welcome_sub, ["welcome-sub"]),
             (self.welcome_entry, ["welcome-search"]),

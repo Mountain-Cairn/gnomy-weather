@@ -28,6 +28,10 @@ window {
 .title {
   font-weight: 700;
   font-size: 16pt;
+}
+/* Blanc uniquement sur l'en-tête du contenu (fond animé) ;
+   le titre de la sidebar suit le thème clair/sombre système. */
+.content-header .title {
   color: #ffffff;
 }
 
@@ -108,7 +112,20 @@ window {
   color: rgba(22, 35, 60, 0.70);
 }
 
-/* ---- Cartes de suggestions (mini fond animé météo par ville) ---- */
+/* ---- Cartes de suggestions (mini fond animé météo par ville) ----
+   Boutons plats intégrés sous la recherche : aucun cadre de popover,
+   coins arrondis qui clipent le fond animé de la carte. */
+.suggestion-card-btn {
+  border-radius: 16px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: hidden;
+}
+.suggestion-card-btn:hover {
+  filter: brightness(1.08);
+}
 .suggestion-card label {
   color: #ffffff;
 }
@@ -199,6 +216,16 @@ window {
 .sidebar-title {
   font-weight: 700;
   font-size: 13pt;
+}
+
+/* ---- Lieux récents : mini-carte météo animée à côté du nom ---- */
+.city-weather-card {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+.city-name {
+  font-weight: 700;
 }
 
 /* ---- Mode sombre : classe "dark" posée sur la fenêtre par Python ---- */
