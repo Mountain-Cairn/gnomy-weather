@@ -15,7 +15,8 @@ cartes de détails rondes/squircle) par-dessus le thème système.
 - Conditions actuelles : température géante, ressenti, jour/nuit, alerte chaleur/froid
 - Prévisions quotidiennes (7 jours) et horaires (24 h) défilantes, courbes de tendance
 - Cartes de détails : vent, humidité, pression, indice UV, nuages, précipitations
-- Recherche de ville (géocodage Open-Meteo, sans clé API)
+- Barre latérale toujours ouverte façon Breezy : titre, recherche, menu sandwich et **liste des villes ajoutées** (sélection et suppression)
+- Recherche de ville qui **ajoute** la ville à la liste (géocodage Open-Meteo, sans clé API)
 - Chips **Conditions / Vent** fonctionnelles ; **Qualité de l'air** : toast « bientôt »
 - Menu : actualiser, thème clair/sombre, °C/°F, à propos
 - Dernière ville et unité mémorisées (`~/.config/gnomy-weather/config.json`)

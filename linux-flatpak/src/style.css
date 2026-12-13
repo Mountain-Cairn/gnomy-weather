@@ -134,6 +134,40 @@ headerbar button {
 .detail-value { font-weight: 800; font-size: 24pt; }
 .detail-sub { color: #64748b; font-size: 9pt; }
 
+/* ---- Barre latérale (toujours ouverte, facon tiroir Breezy) ---- */
+.sidebar {
+  background-color: rgba(10, 14, 22, 0.88);
+}
+.sidebar-title {
+  color: #ffffff;
+  font-size: 12pt;
+  font-weight: 700;
+}
+.sidebar-hint {
+  color: rgba(255, 255, 255, 0.60);
+  font-size: 9pt;
+}
+.sidebar-list {
+  background: transparent;
+}
+.sidebar-list row {
+  border-radius: 14px;
+  padding: 4px 6px;
+  margin: 2px 0;
+}
+.sidebar-list row label {
+  color: #f2f4f8;
+}
+.sidebar-list row .subtitle {
+  color: #9aa3ad;
+}
+.sidebar-list row:selected {
+  background-color: rgba(47, 111, 178, 0.55);
+}
+.sidebar-list row button {
+  color: #d7dde6;
+}
+
 /* ---- Mode sombre : classe "dark" posée sur la fenêtre par Python ---- */
 window.dark .detail-card {
   background-color: #0b1120;

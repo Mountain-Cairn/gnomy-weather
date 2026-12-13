@@ -60,10 +60,17 @@ def config_path() -> Path:
 
 
 def load_config() -> dict:
-    try:
-        return json.loads(config_path().read_text(encoding="utf-8"))
-    except Exception:
-        return {}
+    # Migration : anciens réglages (Breezy Weather) repris si présents.
+    candidates = [
+        config_path(),
+        config_path().parent.parent / "breezy-weather" / "config.json",
+    ]
+    for candidate in candidates:
+        try:
+            return json.loads(candidate.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+    return {}
 
 
 def save_config(cfg: dict) -> None:
@@ -261,12 +268,31 @@ class GnomyWindow:
         self.unit = self.cfg.get("unit", "c")
         self.metric = "conditions"  # conditions | vent | air
         self.data: dict | None = None
-        self.place = {
-            "name": self.cfg.get("name", "Paris"),
-            "country": self.cfg.get("country", "France"),
-            "latitude": float(self.cfg.get("latitude", 48.8566)),
-            "longitude": float(self.cfg.get("longitude", 2.3522)),
-        }
+        # Villes : nouveau format "places" (+ ville courante), avec
+        # migration depuis l'ancien format à ville unique.
+        self.places: list[dict] = []
+        for raw in self.cfg.get("places") or []:
+            try:
+                self.places.append({
+                    "name": raw.get("name") or "Ma position",
+                    "country": raw.get("country") or "",
+                    "latitude": float(raw["latitude"]),
+                    "longitude": float(raw["longitude"]),
+                })
+            except Exception:
+                continue
+        if not self.places:
+            self.places = [{
+                "name": self.cfg.get("name", "Paris"),
+                "country": self.cfg.get("country", "France"),
+                "latitude": float(self.cfg.get("latitude", 48.8566)),
+                "longitude": float(self.cfg.get("longitude", 2.3522)),
+            }]
+        try:
+            self.current_index = int(self.cfg.get("current_index", 0))
+        except (TypeError, ValueError):
+            self.current_index = 0
+        self.current_index = max(0, min(self.current_index, len(self.places) - 1))
 
         builder = Gtk.Builder.new_from_file(str(find_resource("main_window.ui")))
         self.window: Adw.ApplicationWindow = builder.get_object("window")
@@ -294,7 +320,12 @@ class GnomyWindow:
         self.details_grid = builder.get_object("details_grid")
         self.search_popover = builder.get_object("search_popover")
         self.city_entry = builder.get_object("city_entry")
-        self.btn_search = builder.get_object("btn_search")
+        self.btn_search = builder.get_object("btn_search_sidebar")
+        self.city_list = builder.get_object("city_list")
+        self._sidebar_title = builder.get_object("sidebar_title")
+        self._sidebar_box = builder.get_object("sidebar_box")
+        self._cities_title = builder.get_object("cities_title")
+        self._cities_hint = builder.get_object("cities_hint")
         self.btn_refresh = builder.get_object("btn_refresh")
         self.btn_menu = builder.get_object("btn_menu")
 
@@ -308,11 +339,18 @@ class GnomyWindow:
         self._details_title = builder.get_object("details_title")
         self._footer_label = builder.get_object("footer_label")
 
+        self.city_list.connect("row-activated", self._on_city_row_activated)
         self._apply_css_classes()
+        self._render_city_list()
         self._setup_dark()
         self._chart_values: list[int] = []
         self.bg = AnimatedBackground(self.bg_area)
         self.hourly_chart.set_draw_func(self._draw_hourly_chart, None, None)
+
+    @property
+    def place(self) -> dict:
+        """Ville courante (sélectionnée dans la barre latérale)."""
+        return self.places[self.current_index]
 
     # ---- theming -------------------------------------------------------
     def _load_css(self) -> None:
@@ -402,9 +440,83 @@ class GnomyWindow:
             self._toast("Ville introuvable.")
             return
         place = results[0]
-        self.place = place
-        self.cfg.update(place)
+        normalized = {
+            "name": place.get("name") or "Ma position",
+            "country": place.get("country") or "",
+            "latitude": float(place["latitude"]),
+            "longitude": float(place["longitude"]),
+        }
+        # La recherche AJOUTE la ville a la liste (sans doublon), facon Breezy.
+        for i, existing in enumerate(self.places):
+            if (abs(existing["latitude"] - normalized["latitude"]) < 0.01
+                    and abs(existing["longitude"] - normalized["longitude"]) < 0.01):
+                self.current_index = i
+                break
+        else:
+            self.places.append(normalized)
+            self.current_index = len(self.places) - 1
+            self._toast(f"Ville ajoutée : {normalized['name']}")
+        self._persist_places()
+        self._render_city_list()
+        self.refresh()
+
+    # ---- Villes (barre latérale) ---------------------------------------
+    def _persist_places(self) -> None:
+        self.cfg["places"] = self.places
+        self.cfg["current_index"] = self.current_index
+        self.cfg.update(self.place)  # compat anciens réglages
         save_config(self.cfg)
+
+    def _render_city_list(self) -> None:
+        child = self.city_list.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            self.city_list.remove(child)
+            child = nxt
+        rows = []
+        for i, place in enumerate(self.places):
+            row = Adw.ActionRow.new()
+            row.set_title(place.get("name") or "Ma position")
+            row.set_subtitle(place.get("country") or "")
+            row.set_activatable(True)
+            remove_btn = Gtk.Button(
+                icon_name="user-trash-symbolic",
+                tooltip_text="Retirer la ville",
+                valign=Gtk.Align.CENTER,
+                css_classes=["flat"],
+            )
+            remove_btn.connect("clicked", lambda _b, idx=i: self._remove_city(idx))
+            row.add_suffix(remove_btn)
+            self.city_list.append(row)
+            rows.append(row)
+        if rows and 0 <= self.current_index < len(rows):
+            self.city_list.select_row(rows[self.current_index])
+
+    def _on_city_row_activated(self, _list, row) -> None:
+        index = row.get_index()
+        if 0 <= index < len(self.places) and index != self.current_index:
+            self._select_city(index)
+
+    def _select_city(self, index: int) -> None:
+        self.current_index = index
+        self._persist_places()
+        self._render_city_list()
+        self.data = None
+        self.refresh()
+
+    def _remove_city(self, index: int) -> None:
+        if len(self.places) <= 1:
+            self._toast("Impossible de retirer la seule ville.")
+            return
+        removed = self.places.pop(index)
+        if index < self.current_index:
+            self.current_index -= 1
+        elif index == self.current_index:
+            self.current_index = min(index, len(self.places) - 1)
+        self._persist_places()
+        self._render_city_list()
+        self._toast(f"Ville retirée : {removed.get('name', '')}")
+        self.data = None
         self.refresh()
 
     # ---- chips Conditions / Air / Vent --------------------------------
@@ -513,6 +625,11 @@ class GnomyWindow:
             (self._details_title, ["section-on-bg"]),
             (self._footer_label, ["footer-on-bg"]),
             (self._search_hint, ["dim-label"]),
+            (self._sidebar_title, ["title"]),
+            (self._sidebar_box, ["sidebar"]),
+            (self._cities_title, ["sidebar-title"]),
+            (self._cities_hint, ["sidebar-hint"]),
+            (self.city_list, ["sidebar-list"]),
         ]
         for widget, classes in mapping:
             if widget is not None:
