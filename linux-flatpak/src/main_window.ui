@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Breezy Weather — fenêtre principale GTK4 (Gtk.Builder).
+  Gnomy Weather — fenêtre principale GTK4 (Gtk.Builder).
 
   Points de conformité GTK4 (l'ancien fichier plantait au lancement) :
   - la version de libadw doit être au format majeur.mineur
@@ -16,7 +16,7 @@
   <requires lib="adw" version="1.0"/>
 
   <object class="AdwApplicationWindow" id="window">
-    <property name="title">Breezy Weather</property>
+    <property name="title">Gnomy Weather</property>
     <property name="default-width">430</property>
     <property name="default-height">860</property>
     <property name="width-request">360</property>
@@ -34,7 +34,7 @@
             </child>
             <property name="title-widget">
               <object class="GtkLabel" id="city_label">
-                <property name="label">Breezy Weather</property>
+                <property name="label">Gnomy Weather</property>
                 <property name="ellipsize">end</property>
               </object>
             </property>

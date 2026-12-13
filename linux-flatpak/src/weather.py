@@ -1,4 +1,4 @@
-"""Client météo Open-Meteo pour Breezy Weather (Linux/GTK4).
+"""Client météo Open-Meteo pour Gnomy Weather (Linux/GTK4).
 
 Module pur Python (bibliothèque standard uniquement) : aucun import GTK,
 donc testable sans interface graphique.
@@ -115,7 +115,7 @@ def warning_for(temp_c: float | None) -> str | None:
 
 
 def _get_json(url: str, timeout: float = 10.0) -> dict:
-    request = urllib.request.Request(url, headers={"User-Agent": "breezy-weather-linux/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "gnomy-weather-linux/1.0"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
 

@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AppStream metainfo for Flathub / GNOME Software -->
 <component type="desktop-application">
-  <id>org.breezyweather.BreezyWeather</id>
-  <name>Breezy Weather</name>
+  <id>org.gnomyweather.GnomyWeather</id>
+  <name>Gnomy Weather</name>
   <summary>Météo au design Material You, pour Linux</summary>
-  <developer_name>Breezy Weather contributors (Linux port)</developer_name>
+  <developer_name>Gnomy Weather contributors (Linux port)</developer_name>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>LGPL-3.0-or-later</project_license>
   <description>
     <p>
-      Portage Linux (GTK4/libadwaita) de Breezy Weather, l'application météo
+      Portage Linux (GTK4/libadwaita) de Gnomy Weather, l'application météo
       Android au design Material You : conditions actuelles avec dégradé
       dynamique, prévisions horaires et sur 7 jours avec courbes de tendance,
       cartes de détails (vent, humidité, pression, UV, nuages, précipitations)
@@ -20,9 +20,9 @@
       Thème clair/sombre automatique, unités °C/°F.
     </p>
   </description>
-  <launchable type="desktop-id">org.breezyweather.BreezyWeather.desktop</launchable>
+  <launchable type="desktop-id">org.gnomyweather.GnomyWeather.desktop</launchable>
   <provides>
-    <binary>breezy-weather</binary>
+    <binary>gnomy-weather</binary>
   </provides>
   <categories>
     <category>Weather</category>

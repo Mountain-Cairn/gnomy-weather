@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Breezy Weather pour Linux — application GTK4/libadwaita.
+"""Gnomy Weather pour Linux — application GTK4/libadwaita.
 
-Reprend l'écran d'accueil de l'app Android Breezy Weather (Material You)
+Reprend l'écran d'accueil de l'app Android Gnomy Weather (Material You)
 avec Gtk.Application + Gtk.Builder + CSS Material, données Open-Meteo.
 
-Lancement hors Flatpak :  python3 breezy-weather.py
-Lancement Flatpak :       voir ../org.breezyweather.BreezyWeather.yml
+Lancement hors Flatpak :  python3 gnomy-weather.py
+Lancement Flatpak :       voir ../org.gnomyweather.GnomyWeather.yml
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
 import weather  # noqa: E402
 
-APP_ID = "org.breezyweather.BreezyWeather"
+APP_ID = "org.gnomyweather.GnomyWeather"
 WEEKDAYS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"]
 
 
@@ -35,8 +35,8 @@ def resource_dirs() -> list[Path]:
     here = Path(__file__).resolve().parent
     candidates = [
         here,                                            # dev : src/
-        here.parent / "share" / "breezy-weather",       # Flatpak : ../share
-        Path("/app/share/breezy-weather"),              # Flatpak absolu
+        here.parent / "share" / "gnomy-weather",       # Flatpak : ../share
+        Path("/app/share/gnomy-weather"),              # Flatpak absolu
         Path.cwd() / "linux-flatpak" / "src",
     ]
     out = []
@@ -56,7 +56,7 @@ def find_resource(name: str) -> Path:
 
 def config_path() -> Path:
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(base) / "breezy-weather" / "config.json"
+    return Path(base) / "gnomy-weather" / "config.json"
 
 
 def load_config() -> dict:
@@ -254,7 +254,7 @@ class AnimatedBackground:
             cr.restore()
 
 
-class BreezyWindow:
+class GnomyWindow:
     def __init__(self, app: Adw.Application):
         self.app = app
         self.cfg = load_config()
@@ -367,9 +367,9 @@ class BreezyWindow:
     def _about(self, *_args) -> None:
         dialog = Adw.AboutWindow(
             transient_for=self.window,
-            application_name="Breezy Weather",
+            application_name="Gnomy Weather",
             application_icon=APP_ID,
-            developer_name="Breezy Weather (portage Linux/Flatpak)",
+            developer_name="Gnomy Weather (portage Linux/Flatpak)",
             version="1.0.0",
             license_type=Gtk.License.LGPL_3_0,
             comments="Météo Material You sous GTK4/libadwaita, données Open-Meteo.",
@@ -780,21 +780,21 @@ class BreezyWindow:
         self.refresh()
 
 
-class BreezyApplication(Adw.Application):
+class GnomyApplication(Adw.Application):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._window: BreezyWindow | None = None
+        self._window: GnomyWindow | None = None
 
     def do_activate(self) -> None:
         if self._window is None:
-            self._window = BreezyWindow(self)
+            self._window = GnomyWindow(self)
             self._window.present()
         else:
             self._window.window.present()
 
 
 def main() -> int:
-    app = BreezyApplication(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+    app = GnomyApplication(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
     return app.run(sys.argv)
 
 

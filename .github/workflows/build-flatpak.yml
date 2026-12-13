@@ -1,6 +1,6 @@
 name: Build Flatpak (Linux)
 
-# Build complet du portage Linux/Flatpak de Breezy Weather (GTK4).
+# Build complet du portage Linux/Flatpak de Gnomy Weather (GTK4).
 # - push/PR touchant linux-flatpak/ : validation + build + artefact téléchargeable
 # - tag v* (ex. v1.0.0)              : idem + release GitHub avec le .flatpak joint
 # - déclenchement manuel             : onglet Actions > "Build Flatpak (Linux)"
@@ -29,8 +29,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_ID: org.breezyweather.BreezyWeather
-  MANIFEST: linux-flatpak/org.breezyweather.BreezyWeather.yml
+  APP_ID: org.gnomyweather.GnomyWeather
+  MANIFEST: linux-flatpak/org.gnomyweather.GnomyWeather.yml
   RUNTIME_VERSION: "46"
 
 jobs:
@@ -46,28 +46,28 @@ jobs:
       - name: Syntaxe Python, XML et cohérence des identifiants
         run: |
           set -euo pipefail
-          python3 -m py_compile linux-flatpak/src/weather.py linux-flatpak/src/breezy-weather.py
+          python3 -m py_compile linux-flatpak/src/weather.py linux-flatpak/src/gnomy-weather.py
           python3 - <<'PY'
           import re, pathlib, xml.etree.ElementTree as ET
 
           for f in ("linux-flatpak/src/main_window.ui",
-                    "linux-flatpak/org.breezyweather.BreezyWeather.metainfo.xml",
-                    "linux-flatpak/org.breezyweather.BreezyWeather.svg"):
+                    "linux-flatpak/org.gnomyweather.GnomyWeather.metainfo.xml",
+                    "linux-flatpak/org.gnomyweather.GnomyWeather.svg"):
               ET.parse(f)
 
           ui = pathlib.Path("linux-flatpak/src/main_window.ui").read_text()
-          py = pathlib.Path("linux-flatpak/src/breezy-weather.py").read_text()
+          py = pathlib.Path("linux-flatpak/src/gnomy-weather.py").read_text()
           ids = set(re.findall(r'id="([^"]+)"', ui))
           used = set(re.findall(r'get_object\("([^"]+)"\)', py))
           assert not (used - ids), f"IDs Builder manquants dans l'UI : {used - ids}"
 
-          app_id = "org.breezyweather.BreezyWeather"
+          app_id = "org.gnomyweather.GnomyWeather"
           assert app_id in pathlib.Path(
-              "linux-flatpak/org.breezyweather.BreezyWeather.yml").read_text()
+              "linux-flatpak/org.gnomyweather.GnomyWeather.yml").read_text()
           assert f"Icon={app_id}" in pathlib.Path(
-              "linux-flatpak/org.breezyweather.BreezyWeather.desktop").read_text()
+              "linux-flatpak/org.gnomyweather.GnomyWeather.desktop").read_text()
           assert f"<id>{app_id}</id>" in pathlib.Path(
-              "linux-flatpak/org.breezyweather.BreezyWeather.metainfo.xml").read_text()
+              "linux-flatpak/org.gnomyweather.GnomyWeather.metainfo.xml").read_text()
           print("Validation OK")
           PY
 
@@ -121,7 +121,7 @@ jobs:
       - name: Upload de l'artefact Flatpak
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: BreezyWeather-flatpak-${{ github.ref_name }}
+          name: GnomyWeather-flatpak-${{ github.ref_name }}
           path: |
             ${{ env.APP_ID }}.flatpak
             ${{ env.APP_ID }}.flatpak.sha256
@@ -141,16 +141,16 @@ jobs:
       - name: Télécharger l'artefact Flatpak
         uses: actions/download-artifact@v7
         with:
-          name: BreezyWeather-flatpak-${{ github.ref_name }}
+          name: GnomyWeather-flatpak-${{ github.ref_name }}
           path: dist
 
       - name: Créer la release GitHub avec le Flatpak
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ github.ref_name }}
-          name: Breezy Weather ${{ github.ref_name }} (Linux Flatpak)
+          name: Gnomy Weather ${{ github.ref_name }} (Linux Flatpak)
           body: |
-            Portage Linux/Flatpak (GTK4/libadwaita, apparence Material You) de Breezy Weather.
+            Portage Linux/Flatpak (GTK4/libadwaita, apparence Material You) de Gnomy Weather.
 
             ### Installation
 

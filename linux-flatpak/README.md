@@ -1,6 +1,6 @@
-# Breezy Weather — Linux / Flatpak (GTK4)
+# Gnomy Weather — Linux / Flatpak (GTK4)
 
-Portage bureau Linux de l'application Android **Breezy Weather**, en
+Portage bureau Linux de l'application Android **Gnomy Weather**, en
 **GTK4 + libadwaita** (Python 3, PyGObject embarqué dans le runtime GNOME),
 avec une apparence **Material You** reproduite en CSS GTK
 (`src/style.css` : grandes cartes arrondies, chips, dégradé météo,
@@ -18,20 +18,20 @@ cartes de détails rondes/squircle) par-dessus le thème système.
 - Recherche de ville (géocodage Open-Meteo, sans clé API)
 - Chips **Conditions / Vent** fonctionnelles ; **Qualité de l'air** : toast « bientôt »
 - Menu : actualiser, thème clair/sombre, °C/°F, à propos
-- Dernière ville et unité mémorisées (`~/.config/breezy-weather/config.json`)
+- Dernière ville et unité mémorisées (`~/.config/gnomy-weather/config.json`)
 - Ville par défaut : Paris (la géolocalisation portail pourra s'ajouter ensuite)
 
 ## Structure
 
 ```
 linux-flatpak/
-├── org.breezyweather.BreezyWeather.yml        # Manifeste Flatpak (runtime GNOME 46)
-├── org.breezyweather.BreezyWeather.desktop    # Entrée de bureau
-├── org.breezyweather.BreezyWeather.metainfo.xml  # AppStream (Flathub/GNOME Software)
-├── org.breezyweather.BreezyWeather.svg        # Icône scalable
+├── org.gnomyweather.GnomyWeather.yml        # Manifeste Flatpak (runtime GNOME 46)
+├── org.gnomyweather.GnomyWeather.desktop    # Entrée de bureau
+├── org.gnomyweather.GnomyWeather.metainfo.xml  # AppStream (Flathub/GNOME Software)
+├── org.gnomyweather.GnomyWeather.svg        # Icône scalable
 ├── build.sh                                   # Construction en une commande
 └── src/
-    ├── breezy-weather.py    # Gtk.Application + logique d'UI (fenêtre, cartes, courbes Caire)
+    ├── gnomy-weather.py    # Gtk.Application + logique d'UI (fenêtre, cartes, courbes Caire)
     ├── weather.py           # Client Open-Meteo pur Python (testable sans GTK)
     ├── main_window.ui       # Maquette Gtk.Builder (header, carte, sections)
     └── style.css            # Thème Material You pour GTK4
@@ -48,8 +48,8 @@ chmod +x build.sh
 # ou manuellement :
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install -y --user flathub org.gnome.Platform//46 org.gnome.Sdk//46
-flatpak-builder --user --install --force-clean build-dir org.breezyweather.BreezyWeather.yml
-flatpak run org.breezyweather.BreezyWeather
+flatpak-builder --user --install --force-clean build-dir org.gnomyweather.GnomyWeather.yml
+flatpak run org.gnomyweather.GnomyWeather
 ```
 
 ## Lancer sans Flatpak (dev)
@@ -58,7 +58,7 @@ Sur une distribution avec PyGObject/GTK4 (ex. Fedora, Arch, Ubuntu 24.04+) :
 
 ```sh
 cd linux-flatpak/src
-python3 breezy-weather.py
+python3 gnomy-weather.py
 ```
 
 ## Permissions Flatpak

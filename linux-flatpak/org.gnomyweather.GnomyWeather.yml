@@ -1,0 +1,45 @@
+# Gnomy Weather — Flatpak (Linux bureau)
+#
+# Construction :
+#   flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+#   flatpak install -y flathub org.gnome.Platform//46 org.gnome.Sdk//46
+#   flatpak-builder --user --install --force-clean build-dir org.gnomyweather.GnomyWeather.yml
+#   flatpak run org.gnomyweather.GnomyWeather
+#
+# Voir README.md pour le détail.
+app-id: org.gnomyweather.GnomyWeather
+runtime: org.gnome.Platform
+runtime-version: '46'
+sdk: org.gnome.Sdk
+command: gnomy-weather
+finish-args:
+  # Réseau : API météo/géocodage Open-Meteo (sans clé)
+  - --share=network
+  # Affichage Wayland/X11
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --share=ipc
+  - --device=dri
+  # Notifications/portails de base (recherche, thèmes)
+  - --talk-name=org.freedesktop.portal.Desktop
+
+modules:
+  - name: gnomy-weather
+    buildsystem: simple
+    build-commands:
+      - install -Dm644 style.css /app/share/gnomy-weather/style.css
+      - install -Dm644 main_window.ui /app/share/gnomy-weather/main_window.ui
+      - install -Dm644 weather.py /app/bin/weather.py
+      - install -Dm755 gnomy-weather.py /app/bin/gnomy-weather
+      - install -Dm644 org.gnomyweather.GnomyWeather.desktop /app/share/applications/org.gnomyweather.GnomyWeather.desktop
+      - install -Dm644 org.gnomyweather.GnomyWeather.metainfo.xml /app/share/metainfo/org.gnomyweather.GnomyWeather.metainfo.xml
+      - install -Dm644 org.gnomyweather.GnomyWeather.svg /app/share/icons/hicolor/scalable/apps/org.gnomyweather.GnomyWeather.svg
+    sources:
+      - type: dir
+        path: src
+      - type: file
+        path: org.gnomyweather.GnomyWeather.desktop
+      - type: file
+        path: org.gnomyweather.GnomyWeather.metainfo.xml
+      - type: file
+        path: org.gnomyweather.GnomyWeather.svg
