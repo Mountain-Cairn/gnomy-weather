@@ -68,6 +68,33 @@ def weather_icon(code: int, is_day: bool = True) -> str:
     return "☁️"
 
 
+def weather_icon_name(code: int, is_day: bool = True) -> str:
+    """Nom d'icône symbolique du thème (libadwaita/GNOME) pour un code WMO."""
+    if code == 0:
+        return "weather-clear-symbolic" if is_day else "weather-clear-night-symbolic"
+    if code == 1:
+        return "weather-few-clouds-symbolic" if is_day else "weather-clear-night-symbolic"
+    if code == 2:
+        return "weather-few-clouds-symbolic" if is_day else "weather-overcast-symbolic"
+    if code == 3:
+        return "weather-overcast-symbolic"
+    if code in (45, 48):
+        return "weather-fog-symbolic"
+    if 51 <= code <= 57:
+        return "weather-showers-symbolic"
+    if 61 <= code <= 67:
+        return "weather-showers-symbolic"
+    if 71 <= code <= 77:
+        return "weather-snow-symbolic"
+    if 80 <= code <= 82:
+        return "weather-showers-symbolic"
+    if 85 <= code <= 86:
+        return "weather-snow-symbolic"
+    if 95 <= code <= 99:
+        return "weather-severe-alert-symbolic"
+    return "weather-overcast-symbolic"
+
+
 def to_display_temp(celsius: float | None, unit: str) -> int | None:
     if celsius is None:
         return None

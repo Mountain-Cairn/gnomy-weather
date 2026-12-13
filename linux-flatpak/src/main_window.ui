@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Gnomy Weather — fenêtre principale GTK4 (Gtk.Builder).
+  Gnomy Weather — interface libadwaita idiomatique (GTK4 natif).
 
-  Structure facon Breezy (Android) adaptee au bureau :
-  - AdwNavigationSplitView NON repliable : la barre laterale est
-    toujours ouverte, comme le tiroir de navigation de l'app Android.
-  - Sidebar : titre de l'appli + bouton recherche + menu sandwich
-    dans l'en-tete, liste des villes ajoutees en dessous.
-  - Contenu : ville courante, fond anime et cartes meteo.
-
-  Conformite GTK4 : aucune balise template, aucun type titlebar
-  (slots top-bar des ToolbarView), version au format majeur.mineur,
-  aucune classe CSS dans ce fichier (posees en Python).
+  Principes (contrairement a une maquette Material importee) :
+  - en-tetes Adwaita standards, boutons systeme inclus, aucun style maison
+  - sidebar toujours ouverte (AdwNavigationSplitView non repliable) type
+    Reglages GNOME : recherche a gauche, "Gnomy" centre, menu a droite,
+    lignes de lieux en navigation-sidebar
+  - accueil en AdwStatusPage, meteo en AdwPreferencesPage / groupes /
+    AdwActionRow, banniere AdwBanner, icones symboliques du theme
+  - aucun fond degrade plein cadre, aucune classe CSS dans ce fichier
+    (quelques classes utilitaires Adwaita sont posees en Python)
 -->
 <interface>
   <requires lib="gtk" version="4.0"/>
@@ -30,7 +29,7 @@
         <property name="min-sidebar-width">260</property>
         <property name="max-sidebar-width">340</property>
 
-        <!-- ================= Barre laterale (toujours ouverte) ================= -->
+        <!-- ================= Barre laterale (toujours ouverte, facon Reglages) ================= -->
         <child type="sidebar">
           <object class="AdwNavigationPage" id="sidebar_page">
             <property name="title">Gnomy</property>
@@ -61,29 +60,13 @@
                 </child>
 
                 <child>
-                  <object class="GtkBox" id="sidebar_box">
-                    <property name="orientation">vertical</property>
-                    <property name="spacing">10</property>
-                    <property name="margin-start">12</property>
-                    <property name="margin-end">12</property>
-                    <property name="margin-top">12</property>
-                    <property name="margin-bottom">12</property>
-                    <property name="hexpand">true</property>
-                    <property name="vexpand">true</property>
-
+                  <object class="GtkScrolledWindow">
+                    <property name="hscrollbar-policy">never</property>
                     <child>
-                      <object class="GtkScrolledWindow">
-                        <property name="vexpand">true</property>
-                        <property name="hscrollbar-policy">never</property>
-                        <child>
-                          <object class="GtkListBox" id="city_list">
-                            <property name="selection-mode">single</property>
-                            <property name="vexpand">true</property>
-                          </object>
-                        </child>
+                      <object class="GtkListBox" id="city_list">
+                        <property name="selection-mode">single</property>
                       </object>
                     </child>
-
                   </object>
                 </child>
               </object>
@@ -91,15 +74,14 @@
           </object>
         </child>
 
-        <!-- ================= Contenu meteo ================= -->
+        <!-- ================= Contenu ================= -->
         <child type="content">
           <object class="AdwNavigationPage" id="content_page">
             <property name="title">Météo</property>
             <child>
               <object class="AdwToolbarView">
                 <child type="top-bar">
-                  <object class="AdwHeaderBar" id="content_header">
-                    <property name="show-close-button">false</property>
+                  <object class="AdwHeaderBar">
                     <property name="title-widget">
                       <object class="GtkLabel" id="city_label">
                         <property name="label">Gnomy Weather</property>
@@ -112,12 +94,6 @@
                         <property name="tooltip-text">Actualiser</property>
                       </object>
                     </child>
-                    <child type="end">
-                      <object class="GtkButton" id="btn_close">
-                        <property name="icon-name">window-close-symbolic</property>
-                        <property name="tooltip-text">Fermer la fenêtre</property>
-                      </object>
-                    </child>
                   </object>
                 </child>
 
@@ -126,37 +102,17 @@
                     <property name="hexpand">true</property>
                     <property name="vexpand">true</property>
 
+                    <!-- ===== Accueil : AdwStatusPage + recherche ===== -->
                     <child>
-                      <object class="GtkOverlay" id="welcome_page">
+                      <object class="AdwStatusPage" id="welcome_page">
+                        <property name="icon-name">weather-few-clouds-symbolic</property>
+                        <property name="title">Gnomy Weather</property>
+                        <property name="description">La météo, partout.</property>
                         <child>
-                          <object class="GtkDrawingArea" id="welcome_bg">
-                            <property name="hexpand">true</property>
-                            <property name="vexpand">true</property>
-                            <property name="halign">fill</property>
-                            <property name="valign">fill</property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkBox" id="welcome_box">
+                          <object class="GtkBox">
                             <property name="orientation">vertical</property>
-                            <property name="spacing">16</property>
+                            <property name="spacing">12</property>
                             <property name="halign">center</property>
-                            <property name="valign">center</property>
-                            <property name="margin-bottom">220</property>
-                            <child>
-                              <object class="GtkLabel" id="welcome_title">
-                                <property name="label">Gnomy Weather</property>
-                                <property name="xalign">0.5</property>
-                                <property name="justify">center</property>
-                              </object>
-                            </child>
-                            <child>
-                              <object class="GtkLabel" id="welcome_sub">
-                                <property name="label">La météo Material, partout.</property>
-                                <property name="xalign">0.5</property>
-                                <property name="justify">center</property>
-                              </object>
-                            </child>
                             <child>
                               <object class="GtkSearchEntry" id="welcome_entry">
                                 <property name="placeholder-text">Rechercher une ville…</property>
@@ -167,10 +123,14 @@
                             <child>
                               <object class="GtkBox" id="suggestion_box">
                                 <property name="orientation">vertical</property>
-                                <property name="spacing">8</property>
                                 <property name="visible">false</property>
                                 <property name="width-request">440</property>
                                 <property name="halign">center</property>
+                                <child>
+                                  <object class="GtkListBox" id="suggestion_list">
+                                    <property name="selection-mode">single</property>
+                                  </object>
+                                </child>
                               </object>
                             </child>
                             <child>
@@ -178,6 +138,7 @@
                                 <property name="label">Commencez à taper pour rechercher une ville (Open-Meteo).</property>
                                 <property name="xalign">0.5</property>
                                 <property name="justify">center</property>
+                                <property name="wrap">true</property>
                               </object>
                             </child>
                           </object>
@@ -185,129 +146,93 @@
                       </object>
                     </child>
 
+                    <!-- ===== Météo : banniere + page de preferences ===== -->
                     <child>
-                  <object class="GtkOverlay" id="weather_page">
-                    <property name="hexpand">true</property>
-                    <property name="vexpand">true</property>
-
-                    <child>
-                      <object class="GtkDrawingArea" id="bg_area">
+                      <object class="GtkBox" id="weather_page">
+                        <property name="orientation">vertical</property>
                         <property name="hexpand">true</property>
                         <property name="vexpand">true</property>
-                        <property name="halign">fill</property>
-                        <property name="valign">fill</property>
-                      </object>
-                    </child>
 
-                    <child>
-                      <object class="AdwToastOverlay" id="toast_overlay">
-                        <property name="hexpand">true</property>
-                        <property name="vexpand">true</property>
                         <child>
-                          <object class="GtkScrolledWindow">
-                            <property name="propagate-natural-height">false</property>
-                            <property name="hscrollbar-policy">never</property>
+                          <object class="AdwBanner" id="warning_banner">
+                            <property name="title">Alerte</property>
+                            <property name="revealed">false</property>
+                          </object>
+                        </child>
+
+                        <child>
+                          <object class="AdwToastOverlay" id="toast_overlay">
+                            <child>
+                          <object class="AdwPreferencesPage">
                             <property name="hexpand">true</property>
                             <property name="vexpand">true</property>
+
+                            <!-- Conditions actuelles -->
                             <child>
-                              <object class="AdwClamp">
-                                <property name="maximum-size">720</property>
-                                <property name="tightening-threshold">600</property>
+                              <object class="AdwPreferencesGroup">
+                                <property name="title">Conditions actuelles</property>
+
                                 <child>
-                                  <object class="GtkBox">
-                                    <property name="orientation">vertical</property>
-                                    <property name="spacing">12</property>
-                                    <property name="margin-start">16</property>
-                                    <property name="margin-end">16</property>
-                                    <property name="margin-top">12</property>
-                                    <property name="margin-bottom">24</property>
-
-                                    <child>
-                                      <object class="GtkBox" id="hero_box">
-                                        <property name="orientation">vertical</property>
-                                        <property name="spacing">4</property>
-                                        <property name="margin-top">18</property>
-                                        <property name="margin-bottom">10</property>
-                                    <child>
-                                      <object class="GtkLabel" id="updated_label">
-                                        <property name="label">Chargement…</property>
-                                        <property name="xalign">0</property>
+                                  <object class="AdwActionRow" id="cond_row">
+                                    <property name="title">—</property>
+                                    <child type="prefix">
+                                      <object class="GtkImage" id="current_icon">
+                                        <property name="icon-name">weather-few-clouds-symbolic</property>
+                                        <property name="pixel-size">28</property>
                                       </object>
                                     </child>
+                                  </object>
+                                </child>
 
-                                    <child>
-                                      <object class="GtkLabel" id="condition_label">
+                                <child>
+                                  <object class="AdwActionRow">
+                                    <property name="title">Température</property>
+                                    <child type="suffix">
+                                      <object class="GtkLabel" id="temp_value">
                                         <property name="label">—</property>
-                                        <property name="xalign">0.5</property>
-                                        <property name="justify">center</property>
                                       </object>
                                     </child>
+                                  </object>
+                                </child>
+
+                                <child>
+                                  <object class="AdwActionRow">
+                                    <property name="title">Ressenti</property>
+                                    <child type="suffix">
+                                      <object class="GtkLabel" id="feels_value">
+                                        <property name="label">—</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+
+                                <child>
+                                  <object class="AdwActionRow">
+                                    <property name="title">Jour / Nuit</property>
+                                    <child type="suffix">
+                                      <object class="GtkLabel" id="daynight_value">
+                                        <property name="label">—</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- Prévisions horaires -->
+                            <child>
+                              <object class="AdwPreferencesGroup">
+                                <property name="title">Prévisions heure par heure</property>
+                                <child>
+                                  <object class="GtkListBoxRow">
                                     <child>
                                       <object class="GtkBox">
-                                        <property name="orientation">horizontal</property>
-                                        <property name="spacing">6</property>
-                                        <property name="halign">center</property>
-                                        <child>
-                                          <object class="GtkLabel" id="temp_label">
-                                            <property name="label">—</property>
-                                            <property name="valign">start</property>
-                                          </object>
-                                        </child>
-                                        <child>
-                                          <object class="GtkLabel" id="unit_label">
-                                            <property name="label">°C</property>
-                                            <property name="valign">start</property>
-                                          </object>
-                                        </child>
-                                      </object>
-                                    </child>
-                                    <child>
-                                      <object class="GtkLabel" id="feels_label">
-                                        <property name="label">Ressenti —</property>
-                                        <property name="xalign">0.5</property>
-                                        <property name="justify">center</property>
-                                      </object>
-                                    </child>
-                                    <child>
-                                      <object class="GtkLabel" id="daynight_label">
-                                        <property name="label">Jour: — • Nuit: —</property>
-                                        <property name="xalign">0.5</property>
-                                        <property name="justify">center</property>
-                                      </object>
-                                    </child>
-
-                                      </object>
-                                    </child>
-
-                                    <child>
-                                      <object class="GtkBox" id="warning_box">
-                                        <property name="visible">false</property>
-                                        <property name="spacing">10</property>
-                                        <child>
-                                          <object class="GtkLabel">
-                                            <property name="label">⚠</property>
-                                          </object>
-                                        </child>
-                                        <child>
-                                          <object class="GtkLabel" id="warning_label">
-                                            <property name="label">Alerte</property>
-                                            <property name="xalign">0</property>
-                                            <property name="wrap">true</property>
-                                          </object>
-                                        </child>
-                                      </object>
-                                    </child>
-
-                                    <child>
-                                      <object class="GtkBox" id="hourly_card">
                                         <property name="orientation">vertical</property>
                                         <property name="spacing">10</property>
-                                        <child>
-                                          <object class="GtkLabel" id="hourly_title">
-                                            <property name="label">🕐  Prévisions heure par heure</property>
-                                            <property name="xalign">0</property>
-                                          </object>
-                                        </child>
+                                        <property name="margin-start">12</property>
+                                        <property name="margin-end">12</property>
+                                        <property name="margin-top">12</property>
+                                        <property name="margin-bottom">12</property>
                                         <child>
                                           <object class="GtkBox" id="hourly_chips">
                                             <property name="orientation">horizontal</property>
@@ -340,17 +265,25 @@
                                         </child>
                                       </object>
                                     </child>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
 
+                            <!-- Prévisions quotidiennes -->
+                            <child>
+                              <object class="AdwPreferencesGroup">
+                                <property name="title">Prévisions quotidiennes</property>
+                                <child>
+                                  <object class="GtkListBoxRow">
                                     <child>
-                                      <object class="GtkBox" id="daily_card">
+                                      <object class="GtkBox">
                                         <property name="orientation">vertical</property>
                                         <property name="spacing">10</property>
-                                        <child>
-                                          <object class="GtkLabel" id="daily_title">
-                                            <property name="label">📅  Prévisions quotidiennes</property>
-                                            <property name="xalign">0</property>
-                                          </object>
-                                        </child>
+                                        <property name="margin-start">12</property>
+                                        <property name="margin-end">12</property>
+                                        <property name="margin-top">12</property>
+                                        <property name="margin-bottom">12</property>
                                         <child>
                                           <object class="GtkBox" id="daily_chips">
                                             <property name="orientation">horizontal</property>
@@ -372,41 +305,91 @@
                                         </child>
                                       </object>
                                     </child>
-
-                                    <child>
-                                      <object class="GtkLabel" id="details_title">
-                                        <property name="label">Détails</property>
-                                        <property name="xalign">0</property>
-                                      </object>
-                                    </child>
-                                    <child>
-                                      <object class="GtkGrid" id="details_grid">
-                                        <property name="column-spacing">12</property>
-                                        <property name="row-spacing">12</property>
-                                        <property name="column-homogeneous">true</property>
-                                      </object>
-                                    </child>
-
-                                    <child>
-                                      <object class="GtkLabel" id="footer_label">
-                                        <property name="label">Données : Open-Meteo • Inspiré de Breezy Weather (Android)</property>
-                                        <property name="xalign">0.5</property>
-                                        <property name="wrap">true</property>
-                                        <property name="justify">center</property>
-                                      </object>
-                                    </child>
-
                                   </object>
                                 </child>
                               </object>
                             </child>
+
+                            <!-- Détails -->
+                            <child>
+                              <object class="AdwPreferencesGroup">
+                                <property name="title">Détails</property>
+
+                                <child>
+                                  <object class="AdwActionRow">
+                                    <property name="title">Vent</property>
+                                    <child type="suffix">
+                                      <object class="GtkLabel" id="detail_wind">
+                                        <property name="label">—</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+
+                                <child>
+                                  <object class="AdwActionRow">
+                                    <property name="title">Humidité</property>
+                                    <child type="suffix">
+                                      <object class="GtkLabel" id="detail_humidity">
+                                        <property name="label">—</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+
+                                <child>
+                                  <object class="AdwActionRow">
+                                    <property name="title">Pression</property>
+                                    <child type="suffix">
+                                      <object class="GtkLabel" id="detail_pressure">
+                                        <property name="label">—</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+
+                                <child>
+                                  <object class="AdwActionRow">
+                                    <property name="title">Indice UV</property>
+                                    <child type="suffix">
+                                      <object class="GtkLabel" id="detail_uv">
+                                        <property name="label">—</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+
+                                <child>
+                                  <object class="AdwActionRow">
+                                    <property name="title">Couverture nuageuse</property>
+                                    <child type="suffix">
+                                      <object class="GtkLabel" id="detail_clouds">
+                                        <property name="label">—</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+
+                                <child>
+                                  <object class="AdwActionRow">
+                                    <property name="title">Précipitations</property>
+                                    <child type="suffix">
+                                      <object class="GtkLabel" id="detail_precip">
+                                        <property name="label">—</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                          </object>
+                          </child>
                           </object>
                         </child>
                       </object>
                     </child>
 
-                  </object>
-                    </child>
                   </object>
                 </child>
               </object>
@@ -417,5 +400,4 @@
       </object>
     </child>
   </object>
-
 </interface>
