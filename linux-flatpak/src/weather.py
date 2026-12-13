@@ -129,6 +129,7 @@ def search_city(query: str, count: int = 5) -> list[dict]:
     for r in data.get("results") or []:
         results.append({
             "name": r.get("name"),
+            "admin1": r.get("admin1"),
             "country": r.get("country"),
             "latitude": r.get("latitude"),
             "longitude": r.get("longitude"),

@@ -26,7 +26,7 @@
     <child>
       <object class="AdwNavigationSplitView" id="split_view">
         <property name="collapsed">false</property>
-        <property name="sidebar-width">0.30</property>
+        <property name="sidebar-width-fraction">0.30</property>
 
         <!-- ================= Barre laterale (toujours ouverte) ================= -->
         <child type="sidebar">
@@ -109,7 +109,7 @@
             <child>
               <object class="AdwToolbarView">
                 <child type="top-bar">
-                  <object class="AdwHeaderBar">
+                  <object class="AdwHeaderBar" id="content_header">
                     <property name="title-widget">
                       <object class="GtkLabel" id="city_label">
                         <property name="label">Gnomy Weather</property>
@@ -126,7 +126,62 @@
                 </child>
 
                 <child>
-                  <object class="GtkOverlay">
+                  <object class="GtkStack" id="content_stack">
+                    <property name="hexpand">true</property>
+                    <property name="vexpand">true</property>
+
+                    <child>
+                      <object class="GtkOverlay" id="welcome_page">
+                        <child>
+                          <object class="GtkDrawingArea" id="welcome_bg">
+                            <property name="hexpand">true</property>
+                            <property name="vexpand">true</property>
+                            <property name="halign">fill</property>
+                            <property name="valign">fill</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox" id="welcome_box">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">16</property>
+                            <property name="halign">center</property>
+                            <property name="valign">center</property>
+                            <property name="margin-bottom">220</property>
+                            <child>
+                              <object class="GtkLabel" id="welcome_title">
+                                <property name="label">Gnomy Weather</property>
+                                <property name="xalign">0.5</property>
+                                <property name="justify">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="welcome_sub">
+                                <property name="label">La météo Material, partout.</property>
+                                <property name="xalign">0.5</property>
+                                <property name="justify">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkSearchEntry" id="welcome_entry">
+                                <property name="placeholder-text">Rechercher une ville…</property>
+                                <property name="width-request">440</property>
+                                <property name="halign">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="welcome_hint">
+                                <property name="label">Commencez à taper pour rechercher une ville (Open-Meteo).</property>
+                                <property name="xalign">0.5</property>
+                                <property name="justify">center</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+
+                    <child>
+                  <object class="GtkOverlay" id="weather_page">
                     <property name="hexpand">true</property>
                     <property name="vexpand">true</property>
 
@@ -162,6 +217,12 @@
                                     <property name="margin-top">12</property>
                                     <property name="margin-bottom">24</property>
 
+                                    <child>
+                                      <object class="GtkBox" id="hero_box">
+                                        <property name="orientation">vertical</property>
+                                        <property name="spacing">4</property>
+                                        <property name="margin-top">18</property>
+                                        <property name="margin-bottom">10</property>
                                     <child>
                                       <object class="GtkLabel" id="updated_label">
                                         <property name="label">Chargement…</property>
@@ -207,6 +268,9 @@
                                         <property name="label">Jour: — • Nuit: —</property>
                                         <property name="xalign">0.5</property>
                                         <property name="justify">center</property>
+                                      </object>
+                                    </child>
+
                                       </object>
                                     </child>
 
@@ -337,6 +401,8 @@
                     </child>
 
                   </object>
+                    </child>
+                  </object>
                 </child>
               </object>
             </child>
@@ -347,27 +413,27 @@
     </child>
   </object>
 
-  <!-- Popover de recherche de ville (ancré au bouton de la sidebar) -->
-  <object class="GtkPopover" id="search_popover">
+  <!-- Liste déroulante des suggestions (ancree a la recherche d'accueil) -->
+  <object class="GtkPopover" id="suggestion_popover">
     <property name="autohide">true</property>
     <child>
       <object class="GtkBox">
         <property name="orientation">vertical</property>
-        <property name="spacing">8</property>
-        <property name="margin-start">12</property>
-        <property name="margin-end">12</property>
-        <property name="margin-top">12</property>
-        <property name="margin-bottom">12</property>
+        <property name="spacing">6</property>
+        <property name="margin-start">8</property>
+        <property name="margin-end">8</property>
+        <property name="margin-top">8</property>
+        <property name="margin-bottom">8</property>
         <child>
-          <object class="GtkEntry" id="city_entry">
-            <property name="placeholder-text">Nom de la ville à ajouter…</property>
-            <property name="width-request">280</property>
-          </object>
-        </child>
-        <child>
-          <object class="GtkLabel" id="search_hint">
-            <property name="label">Entrée pour ajouter la ville</property>
-            <property name="xalign">0</property>
+          <object class="GtkScrolledWindow">
+            <property name="max-content-height">320</property>
+            <property name="propagate-natural-height">true</property>
+            <property name="hscrollbar-policy">never</property>
+            <child>
+              <object class="GtkListBox" id="suggestion_list">
+                <property name="width-request">440</property>
+              </object>
+            </child>
           </object>
         </child>
       </object>

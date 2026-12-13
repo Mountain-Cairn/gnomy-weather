@@ -13,14 +13,15 @@ window {
   background-color: #3a4a6b;
 }
 
-/* Barre d'en-tête transparente, texte blanc sur le fond animé */
-headerbar {
+/* Barre d'en-tête du contenu : transparente, texte blanc sur le fond animé.
+   La barre de la sidebar garde le style Adwaita par défaut (look GTK4 natif). */
+.content-header {
   background: rgba(18, 28, 52, 0.28);
   border: none;
   box-shadow: none;
   color: #ffffff;
 }
-headerbar button {
+.content-header button {
   border-radius: 12px;
   color: #ffffff;
 }
@@ -65,6 +66,64 @@ headerbar button {
 .footer-on-bg {
   color: rgba(255, 255, 255, 0.65);
   font-size: 9pt;
+}
+
+/* ---- Écran d'accueil (sur le fond animé) ---- */
+.welcome-title {
+  color: #ffffff;
+  font-size: 44pt;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+.welcome-sub {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 13pt;
+}
+.welcome-search {
+  border-radius: 28px;
+  padding: 12px 18px;
+  font-size: 13pt;
+  background-color: rgba(255, 255, 255, 0.94);
+  color: #17233c;
+  box-shadow: 0 10px 30px rgba(10, 20, 40, 0.35);
+}
+.welcome-hint {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 10pt;
+}
+
+/* ---- Texte adaptatif : fond animé clair -> texte sombre ---- */
+.on-light-bg .welcome-title,
+.on-light-bg .hero-condition,
+.on-light-bg .temp-big,
+.on-light-bg .temp-unit {
+  color: #16233c;
+}
+.on-light-bg .welcome-sub,
+.on-light-bg .hero-sub,
+.on-light-bg .hero-updated {
+  color: rgba(22, 35, 60, 0.82);
+}
+.on-light-bg .welcome-hint {
+  color: rgba(22, 35, 60, 0.70);
+}
+
+/* ---- Cartes de suggestions (mini fond animé météo par ville) ---- */
+.suggestion-card label {
+  color: #ffffff;
+}
+.suggestion-card .subtitle {
+  color: rgba(255, 255, 255, 0.78);
+}
+.suggestion-card.on-light-bg label {
+  color: #16233c;
+}
+.suggestion-card.on-light-bg .subtitle {
+  color: rgba(22, 35, 60, 0.70);
+}
+.suggestion-name {
+  font-weight: 700;
+  font-size: 12pt;
 }
 
 /* ---- Bannière d'alerte (pilule rouge, comme la capture) ---- */
@@ -134,38 +193,12 @@ headerbar button {
 .detail-value { font-weight: 800; font-size: 24pt; }
 .detail-sub { color: #64748b; font-size: 9pt; }
 
-/* ---- Barre latérale (toujours ouverte, facon tiroir Breezy) ---- */
-.sidebar {
-  background-color: rgba(10, 14, 22, 0.88);
-}
+/* ---- Barre latérale : style Adwaita par défaut (look GTK4 natif) ----
+   Aucune couleur maison ici : fond, lignes et sélection viennent du
+   thème système clair/sombre, comme une vraie sidebar libadwaita. */
 .sidebar-title {
-  color: #ffffff;
-  font-size: 12pt;
   font-weight: 700;
-}
-.sidebar-hint {
-  color: rgba(255, 255, 255, 0.60);
-  font-size: 9pt;
-}
-.sidebar-list {
-  background: transparent;
-}
-.sidebar-list row {
-  border-radius: 14px;
-  padding: 4px 6px;
-  margin: 2px 0;
-}
-.sidebar-list row label {
-  color: #f2f4f8;
-}
-.sidebar-list row .subtitle {
-  color: #9aa3ad;
-}
-.sidebar-list row:selected {
-  background-color: rgba(47, 111, 178, 0.55);
-}
-.sidebar-list row button {
-  color: #d7dde6;
+  font-size: 13pt;
 }
 
 /* ---- Mode sombre : classe "dark" posée sur la fenêtre par Python ---- */

@@ -90,6 +90,35 @@ def _lerp_color(c1, c2, t: float):
     return tuple(_lerp(c1[i], c2[i], t) for i in range(3))
 
 
+def weather_bg_key(code: int, is_day: bool) -> str:
+    """Clé de palette du fond animé selon un code météo WMO."""
+    if 95 <= code <= 99:
+        return "storm"
+    if code in (71, 73, 75, 77, 85, 86):
+        return "snow"
+    if 51 <= code <= 67 or 80 <= code <= 82:
+        return "rain"
+    if code in (45, 48):
+        return "fog"
+    if not is_day:
+        return "night" if code <= 2 else "cloud"
+    if code == 0:
+        return "clear"
+    if code <= 2:
+        return "partly"
+    return "cloud"
+
+
+def _set_on_light(widget, is_light: bool) -> None:
+    """Bascule la classe CSS "on-light-bg" (texte sombre sur fond clair)."""
+    if widget is None:
+        return
+    if is_light:
+        widget.add_css_class("on-light-bg")
+    else:
+        widget.remove_css_class("on-light-bg")
+
+
 def _hash01(n: float) -> float:
     """Nombre pseudo-aléatoire déterministe dans [0, 1) pour les particules."""
     x = math.sin(n * 127.1 + 311.7) * 43758.5453
@@ -118,14 +147,20 @@ class AnimatedBackground:
         "night":  ((0.05, 0.08, 0.20), (0.11, 0.15, 0.31)),
     }
 
-    def __init__(self, area: Gtk.DrawingArea):
+    def __init__(self, area: Gtk.DrawingArea, on_luminance=None):
         self.area = area
         self.key = "partly"
         self._from = self.PALETTES[self.key]
         self._to = self.PALETTES[self.key]
         self._t0 = GLib.get_monotonic_time()
-        area.set_draw_func(self._draw, None, None)
-        GLib.timeout_add(50, self._tick)
+        self._on_luminance = on_luminance
+        self._is_light: bool | None = None
+        area.set_draw_func(self._draw, None)
+        self._timeout_id = GLib.timeout_add(50, self._tick)
+        area.connect("destroy", self._on_area_destroy)
+
+    def _on_area_destroy(self, *_args) -> None:
+        GLib.source_remove(self._timeout_id)
 
     def set_condition(self, key: str) -> None:
         if key == self.key or key not in self.PALETTES:
@@ -152,6 +187,13 @@ class AnimatedBackground:
             return
         t = GLib.get_monotonic_time() / 1_000_000.0
         top, bottom = self._palette_now()
+        # Adaptation de la couleur du texte à la luminosité du fond
+        luminance = sum(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+                        for c in (top, bottom)) / 2
+        is_light = luminance >= 0.58
+        if self._on_luminance is not None and is_light != self._is_light:
+            self._is_light = is_light
+            self._on_luminance(is_light)
 
         gradient = cr.create_linear_pattern(0, 0, 0, height)
         gradient.add_color_stop_rgba(0.0, *top, 1.0)
@@ -318,8 +360,19 @@ class GnomyWindow:
         self.daily_card = builder.get_object("daily_card")
         self.daily_title = builder.get_object("daily_title")
         self.details_grid = builder.get_object("details_grid")
-        self.search_popover = builder.get_object("search_popover")
-        self.city_entry = builder.get_object("city_entry")
+        self.content_stack = builder.get_object("content_stack")
+        self._welcome_page = builder.get_object("welcome_page")
+        self._weather_page = builder.get_object("weather_page")
+        self.welcome_bg_area = builder.get_object("welcome_bg")
+        self.welcome_box = builder.get_object("welcome_box")
+        self._welcome_title = builder.get_object("welcome_title")
+        self._welcome_sub = builder.get_object("welcome_sub")
+        self.welcome_entry = builder.get_object("welcome_entry")
+        self._welcome_hint = builder.get_object("welcome_hint")
+        self.suggestion_popover = builder.get_object("suggestion_popover")
+        self.suggestion_list = builder.get_object("suggestion_list")
+        self._hero_box = builder.get_object("hero_box")
+        self._content_header = builder.get_object("content_header")
         self.btn_search = builder.get_object("btn_search_sidebar")
         self.city_list = builder.get_object("city_list")
         self._sidebar_title = builder.get_object("sidebar_title")
@@ -333,9 +386,11 @@ class GnomyWindow:
         self._setup_chips()
         self._setup_buttons()
         self._setup_menu()
-        self.search_popover.set_parent(self.btn_search)
-        self.city_entry.connect("activate", self._on_city_entry)
-        self._search_hint = builder.get_object("search_hint")
+        self.suggestion_popover.set_parent(self.welcome_entry)
+        self.welcome_entry.connect("search-changed", self._on_welcome_search_changed)
+        self.suggestion_list.connect("row-activated", self._on_suggestion_activated)
+        self._search_source = None
+        self._suggestion_places: list[dict] = []
         self._details_title = builder.get_object("details_title")
         self._footer_label = builder.get_object("footer_label")
 
@@ -344,8 +399,16 @@ class GnomyWindow:
         self._render_city_list()
         self._setup_dark()
         self._chart_values: list[int] = []
-        self.bg = AnimatedBackground(self.bg_area)
-        self.hourly_chart.set_draw_func(self._draw_hourly_chart, None, None)
+        self.bg = AnimatedBackground(
+            self.bg_area,
+            on_luminance=lambda light: _set_on_light(self._hero_box, light),
+        )
+        self.welcome_bg = AnimatedBackground(
+            self.welcome_bg_area,
+            on_luminance=lambda light: _set_on_light(self.welcome_box, light),
+        )
+        self.hourly_chart.set_draw_func(self._draw_hourly_chart, None)
+        self._show_welcome()
 
     @property
     def place(self) -> dict:
@@ -420,33 +483,120 @@ class GnomyWindow:
         self.btn_refresh.connect("clicked", lambda *_: self.refresh())
         self.btn_search.connect("clicked", lambda *_: self._open_search())
 
-    def _open_search(self) -> None:
-        self.search_popover.popup()
-        self.city_entry.grab_focus()
+    # ---- Navigation accueil / météo ------------------------------------
+    def _show_welcome(self) -> None:
+        self.content_stack.set_visible_child(self._welcome_page)
 
-    def _on_city_entry(self, entry: Gtk.Entry) -> None:
+    def _show_weather(self) -> None:
+        self.content_stack.set_visible_child(self._weather_page)
+
+    def _open_search(self) -> None:
+        self._show_welcome()
+        self.welcome_entry.grab_focus()
+
+    # ---- Recherche d'accueil : suggestions en cartes animées ------------
+    def _on_welcome_search_changed(self, entry: Gtk.SearchEntry) -> None:
+        if self._search_source is not None:
+            GLib.source_remove(self._search_source)
+            self._search_source = None
         query = entry.get_text().strip()
-        if not query:
+        if len(query) < 2:
+            self._clear_suggestions()
+            self.suggestion_popover.popdown()
             return
-        self.search_popover.popdown()
-        self._run_async(
-            lambda: weather.search_city(query)[:1],
-            self._on_search_done,
-            "Ville introuvable.",
+
+        def fire() -> bool:
+            self._search_source = None
+            self._run_async(
+                lambda: weather.search_city(query, 5),
+                self._on_suggestions,
+                "Recherche indisponible.",
+            )
+            return False
+
+        self._search_source = GLib.timeout_add(350, fire)
+
+    def _clear_suggestions(self) -> None:
+        child = self.suggestion_list.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            self.suggestion_list.remove(child)
+            child = nxt
+        self._suggestion_places = []
+
+    def _on_suggestions(self, results) -> None:
+        self._clear_suggestions()
+        if not results:
+            self.suggestion_popover.popdown()
+            self._welcome_hint.set_text("Aucun résultat pour cette ville.")
+            return
+        self._welcome_hint.set_text(
+            "Commencez à taper pour rechercher une ville (Open-Meteo).")
+        for place in results[:5]:
+            self._suggestion_places.append(place)
+            self._build_suggestion_row(place)
+        self.suggestion_popover.popup()
+
+    def _build_suggestion_row(self, place: dict) -> None:
+        row = Gtk.ListBoxRow()
+        overlay = GtkOverlay()
+        area = GtkDrawingArea()
+        area.set_size_request(-1, 68)
+        area.set_hexpand(True)
+        area.set_valign(Gtk.Align.FILL)
+        content = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL, spacing=2,
+            margin_start=16, margin_end=16, margin_top=12, margin_bottom=12,
+            valign=Gtk.Align.CENTER, css_classes=["suggestion-card"],
+        )
+        name_label = Gtk.Label(label=place.get("name") or "Ville", xalign=0)
+        name_label.set_css_classes(["suggestion-name"])
+        subtitle = ", ".join(
+            part for part in (place.get("admin1") or "", place.get("country") or "")
+            if part)
+        sub_label = Gtk.Label(label=subtitle, xalign=0)
+        sub_label.set_css_classes(["subtitle"])
+        content.append(name_label)
+        content.append(sub_label)
+        overlay.set_child(area)
+        overlay.add_overlay(content)
+        row.set_child(overlay)
+        self.suggestion_list.append(row)
+
+        # Fond animé de la carte : météo réelle de la ville candidate.
+        bg = AnimatedBackground(
+            area,
+            on_luminance=lambda light, box=content: _set_on_light(box, light),
         )
 
-    def _on_search_done(self, results) -> None:
-        if not results:
-            self._toast("Ville introuvable.")
+        def apply_weather(data, _bg=bg):
+            current = (data or {}).get("current") or {}
+            _bg.set_condition(weather_bg_key(
+                current.get("weather_code", 3), bool(current.get("is_day", 1))))
+
+        self._run_async(
+            lambda p=place: weather.fetch_forecast(
+                float(p["latitude"]), float(p["longitude"])),
+            apply_weather,
+            None,
+        )
+
+    def _on_suggestion_activated(self, _list, row) -> None:
+        index = row.get_index()
+        if not (0 <= index < len(self._suggestion_places)):
             return
-        place = results[0]
+        place = self._suggestion_places[index]
+        self.suggestion_popover.popdown()
+        self._add_place(place)
+
+    def _add_place(self, place: dict) -> None:
+        """Ajoute la ville à la liste latérale (sans doublon) et l'affiche."""
         normalized = {
             "name": place.get("name") or "Ma position",
             "country": place.get("country") or "",
             "latitude": float(place["latitude"]),
             "longitude": float(place["longitude"]),
         }
-        # La recherche AJOUTE la ville a la liste (sans doublon), facon Breezy.
         for i, existing in enumerate(self.places):
             if (abs(existing["latitude"] - normalized["latitude"]) < 0.01
                     and abs(existing["longitude"] - normalized["longitude"]) < 0.01):
@@ -458,6 +608,8 @@ class GnomyWindow:
             self._toast(f"Ville ajoutée : {normalized['name']}")
         self._persist_places()
         self._render_city_list()
+        self._show_weather()
+        self.data = None
         self.refresh()
 
     # ---- Villes (barre latérale) ---------------------------------------
@@ -501,6 +653,7 @@ class GnomyWindow:
         self.current_index = index
         self._persist_places()
         self._render_city_list()
+        self._show_weather()
         self.data = None
         self.refresh()
 
@@ -546,12 +699,13 @@ class GnomyWindow:
         self.render()
 
     # ---- réseau (thread + idle) ----------------------------------------
-    def _run_async(self, fn, on_done, error_msg):
+    def _run_async(self, fn, on_done, error_msg=None):
         def worker():
             try:
                 result = fn()
             except Exception as exc:  # réseau/API
-                GLib.idle_add(lambda: self._toast(f"{error_msg} ({exc})"))
+                if error_msg:
+                    GLib.idle_add(lambda: self._toast(f"{error_msg} ({exc})"))
                 return
             GLib.idle_add(on_done, result)
 
@@ -624,12 +778,13 @@ class GnomyWindow:
             (self.daily_title, ["card-title"]),
             (self._details_title, ["section-on-bg"]),
             (self._footer_label, ["footer-on-bg"]),
-            (self._search_hint, ["dim-label"]),
-            (self._sidebar_title, ["title"]),
-            (self._sidebar_box, ["sidebar"]),
             (self._cities_title, ["sidebar-title"]),
-            (self._cities_hint, ["sidebar-hint"]),
-            (self.city_list, ["sidebar-list"]),
+            (self._cities_hint, ["dim-label"]),
+            (self._welcome_title, ["welcome-title"]),
+            (self._welcome_sub, ["welcome-sub"]),
+            (self.welcome_entry, ["welcome-search"]),
+            (self._welcome_hint, ["welcome-hint"]),
+            (self._content_header, ["content-header"]),
         ]
         for widget, classes in mapping:
             if widget is not None:
@@ -650,23 +805,7 @@ class GnomyWindow:
 
     def _set_weather_background(self, code: int, is_day: bool) -> None:
         """Choisit la palette/effets du fond animé selon la météo actuelle."""
-        if 95 <= code <= 99:
-            key = "storm"
-        elif code in (71, 73, 75, 77, 85, 86):
-            key = "snow"
-        elif 51 <= code <= 67 or 80 <= code <= 82:
-            key = "rain"
-        elif code in (45, 48):
-            key = "fog"
-        elif not is_day:
-            key = "night" if code <= 2 else "cloud"
-        elif code == 0:
-            key = "clear"
-        elif code <= 2:
-            key = "partly"
-        else:
-            key = "cloud"
-        self.bg.set_condition(key)
+        self.bg.set_condition(weather_bg_key(code, is_day))
 
     def _metric_value(self, day: dict, i: int) -> tuple[str, float | None, float | None]:
         """Retourne (texte principal, valeur max, valeur min) selon le chip actif."""
@@ -817,7 +956,7 @@ class GnomyWindow:
                 cr.line_to(x2, y2 + 10)
             cr.stroke()
 
-        area.set_draw_func(draw, None, None)
+        area.set_draw_func(draw, None)
         return area
 
     def _draw_hourly_chart(self, area, cr, width, height, data) -> None:

@@ -15,6 +15,7 @@ cartes de détails rondes/squircle) par-dessus le thème système.
 - Conditions actuelles : température géante, ressenti, jour/nuit, alerte chaleur/froid
 - Prévisions quotidiennes (7 jours) et horaires (24 h) défilantes, courbes de tendance
 - Cartes de détails : vent, humidité, pression, indice UV, nuages, précipitations
+- Écran d’accueil façon Breezy : « Gnomy Weather » sur fond animé météo, barre de recherche Open-Meteo avec suggestions en cartes animées (texte adapté à la luminosité du fond)
 - Barre latérale toujours ouverte façon Breezy : titre, recherche, menu sandwich et **liste des villes ajoutées** (sélection et suppression)
 - Recherche de ville qui **ajoute** la ville à la liste (géocodage Open-Meteo, sans clé API)
 - Chips **Conditions / Vent** fonctionnelles ; **Qualité de l'air** : toast « bientôt »
