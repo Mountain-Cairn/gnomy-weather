@@ -6,6 +6,14 @@
    de prévisions et le graphique horaire aux couleurs du thème
    (voir le code de dessin, qui lit @accent_color). */
 
+/* Fond météo animé derrière la page météo (comme GNOME Weather) :
+   la page de préférences est transparente, les groupes restent des
+   surfaces natives opaques du thème par-dessus le fond animé. */
+preferences,
+preferences viewport {
+  background: transparent;
+}
+
 .temperature-value {
   font-weight: 800;
 }

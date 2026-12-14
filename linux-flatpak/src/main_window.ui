@@ -37,7 +37,6 @@
               <object class="AdwToolbarView">
                 <child type="top-bar">
                   <object class="AdwHeaderBar">
-                    <property name="show-close-button">false</property>
                     <child type="start">
                       <object class="GtkButton" id="btn_search_sidebar">
                         <property name="icon-name">system-search-symbolic</property>
@@ -148,6 +147,16 @@
 
                     <!-- ===== Météo : banniere + page de preferences ===== -->
                     <child>
+                      <object class="GtkOverlay" id="bg_overlay">
+                        <child>
+                          <object class="GtkDrawingArea" id="bg_area">
+                            <property name="hexpand">true</property>
+                            <property name="vexpand">true</property>
+                            <property name="halign">fill</property>
+                            <property name="valign">fill</property>
+                          </object>
+                        </child>
+                        <child>
                       <object class="GtkBox" id="weather_page">
                         <property name="orientation">vertical</property>
                         <property name="hexpand">true</property>
@@ -386,6 +395,8 @@
                           </object>
                           </child>
                           </object>
+                        </child>
+                      </object>
                         </child>
                       </object>
                     </child>
