@@ -14,12 +14,23 @@ preferencespage viewport {
   background: transparent;
 }
 
-/* Groupes légèrement translucides sur le fond animé (façon GNOME Weather) */
-preferencespage list {
-  background: rgba(255, 255, 255, 0.85);
+/* Groupes opaques natifs par-dessus le fond animé : le texte reste
+   toujours sur la surface du thème (lisible en clair comme en sombre),
+   le fond animé se voit dans les marges et autour du bloc héros. */
+
+/* Barre du haut transparente, par-dessus le fond animé */
+.content-header {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #ffffff;
 }
-window.dark preferencespage list {
-  background: rgba(10, 14, 22, 0.80);
+.content-header .title {
+  color: #ffffff;
+}
+.on-light-bg .content-header,
+.on-light-bg .content-header .title {
+  color: #16233c;
 }
 
 /* Corbeille des lignes de villes : révélée au survol / au focus */

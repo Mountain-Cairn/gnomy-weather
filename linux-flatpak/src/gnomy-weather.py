@@ -156,8 +156,9 @@ class GnomyWindow:
         self.welcome_box = builder.get_object("welcome_box")
         self._welcome_title = builder.get_object("welcome_title")
         self.split_view = builder.get_object("split_view")
-        # La page météo du GtkStack est l'overlay (fond + contenu), pas la GtkBox interne
-        self._weather_page = builder.get_object("bg_overlay")
+        # La page météo du GtkStack est la GtkBox weather_page (fond au niveau page)
+        self._weather_page = builder.get_object("weather_page")
+        self.page_overlay = builder.get_object("page_overlay")
         self.welcome_entry = builder.get_object("welcome_entry")
         self._welcome_hint = builder.get_object("welcome_hint")
         self.suggestion_box = builder.get_object("suggestion_box")
@@ -165,6 +166,8 @@ class GnomyWindow:
         self.city_list = builder.get_object("city_list")
         self._sidebar_title = builder.get_object("sidebar_title")
         self.btn_refresh = builder.get_object("btn_refresh")
+        self.btn_close = builder.get_object("btn_close")
+        self._content_header = builder.get_object("content_header")
         self.btn_menu = builder.get_object("btn_menu")
 
         self._load_css()
@@ -191,7 +194,7 @@ class GnomyWindow:
         self.hourly_chart.set_draw_func(self._draw_hourly_chart, None)
         self.bg = AnimatedBackground(
             self.bg_area,
-            on_luminance=lambda light: _set_on_light(self._hero_box, light),
+            on_luminance=lambda light: _set_on_light(self.page_overlay, light),
         )
         self.welcome_bg = AnimatedBackground(
             self.welcome_bg_area,
@@ -297,13 +300,14 @@ class GnomyWindow:
     # ---- boutons / recherche ------------------------------------------
     def _setup_buttons(self) -> None:
         self.btn_refresh.connect("clicked", lambda *_: self.refresh())
+        self.btn_close.connect("clicked", lambda *_: self.app.quit())
         self.btn_search.connect("clicked", lambda *_: self._open_search())
         self.btn_retry.connect(
             "clicked", lambda *_: (self._show_weather(), self.refresh()))
         for btn, label in ((self.btn_refresh, "Actualiser"),
                            (self.btn_search, "Rechercher une ville"),
                            (self.btn_menu, "Menu")):
-            btn.set_accessible_label(label)
+            btn.update_property(Gtk.AccessibleProperty.LABEL, label)
 
     # ---- Navigation accueil / météo ------------------------------------
     def _update_header_title(self) -> None:
@@ -502,6 +506,7 @@ class GnomyWindow:
         """Classes CSS posées en Python (aucune dans le fichier .ui)."""
         mapping = [
             (self.city_label, ["title"]),
+            (self._content_header, ["content-header"]),
             (self._sidebar_title, ["title"]),
             (self.city_list, ["navigation-sidebar"]),
             (self.suggestion_list, ["boxed-list"]),
