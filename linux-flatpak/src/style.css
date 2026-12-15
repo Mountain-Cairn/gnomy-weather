@@ -9,9 +9,19 @@
 /* Fond météo animé derrière la page météo (comme GNOME Weather) :
    la page de préférences est transparente, les groupes restent des
    surfaces natives opaques du thème par-dessus le fond animé. */
-preferences,
-preferences viewport {
+preferencespage,
+preferencespage viewport {
   background: transparent;
+}
+
+/* Mini-cartes météo animées des lignes de la sidebar */
+.city-weather-card {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+.city-card-icon {
+  color: #ffffff;
 }
 
 .temperature-value {

@@ -361,7 +361,8 @@ class GnomyWindow:
         self.hourly_chart = builder.get_object("hourly_chart")
         self.content_stack = builder.get_object("content_stack")
         self._welcome_page = builder.get_object("welcome_page")
-        self._weather_page = builder.get_object("weather_page")
+        # La page météo du GtkStack est l'overlay (fond + contenu), pas la GtkBox interne
+        self._weather_page = builder.get_object("bg_overlay")
         self.welcome_entry = builder.get_object("welcome_entry")
         self._welcome_hint = builder.get_object("welcome_hint")
         self.suggestion_box = builder.get_object("suggestion_box")
@@ -577,10 +578,20 @@ class GnomyWindow:
             row = Adw.ActionRow.new()
             row.set_title(place.get("name") or "Ma position")
             row.set_subtitle(place.get("country") or "")
+            # Mini-carte météo animée de ce lieu, à côté du nom (suffixe)
+            overlay = Gtk.Overlay(
+                valign=Gtk.Align.CENTER, css_classes=["city-weather-card"])
+            area = Gtk.DrawingArea()
+            area.set_size_request(78, 46)
+            area.set_valign(Gtk.Align.CENTER)
             icon = Gtk.Image.new_from_icon_name("weather-few-clouds-symbolic")
             icon.set_pixel_size(22)
+            icon.set_halign(Gtk.Align.CENTER)
             icon.set_valign(Gtk.Align.CENTER)
-            row.add_prefix(icon)
+            icon.set_css_classes(["city-card-icon"])
+            overlay.set_child(area)
+            overlay.add_overlay(icon)
+            row.add_suffix(overlay)
             remove_btn = Gtk.Button(
                 icon_name="user-trash-symbolic",
                 tooltip_text="Retirer la ville",
@@ -592,30 +603,38 @@ class GnomyWindow:
             self.city_list.append(row)
             rows.append(row)
 
-            def apply_weather(data, _icon=icon, _row=row):
+            bg = AnimatedBackground(area)
+
+            def apply_weather(data, _icon=icon, _row=row, _bg=bg):
                 current = (data or {}).get("current") or {}
                 code = current.get("weather_code", 3)
-        is_day = bool(current.get("is_day", 1))
-        self.current_icon.set_icon_name(weather.weather_icon_name(code, is_day))
-        self.cond_row.set_title(
-            weather.weather_label(code) + ("" if is_day else " (nuit)"))
-        feels = weather.format_temp(current.get("apparent_temperature"), self.unit)
-        self.cond_row.set_subtitle(f"Ressenti {feels}")
-        self.temp_value.set_text(weather.format_temp(current.get("temperature_2m"), self.unit))
-        self.feels_value.set_text(feels)
-        tmax = (daily.get("temperature_2m_max") or [None])[0]
-        tmin = (daily.get("temperature_2m_min") or [None])[0]
-        self.daynight_value.set_text(
-            f"{weather.format_temp(tmax, self.unit)} / {weather.format_temp(tmin, self.unit)}")
+                is_day = bool(current.get("is_day", 1))
+                _icon.set_from_icon_name(weather.weather_icon_name(code, is_day))
+                _bg.set_condition(weather_bg_key(code, is_day))
+                temp = weather.format_temp(current.get("temperature_2m"), self.unit)
+                _row.set_subtitle(f"{temp} • {weather.weather_label(code)}")
 
-        warning = weather.warning_for(current.get("temperature_2m"))
-        self._has_warning = bool(warning)
-        self.warning_banner.set_title(warning or "")
-        self.warning_banner.set_revealed(bool(warning))
+            self._run_async(
+                lambda p=place: weather.fetch_forecast(
+                    float(p["latitude"]), float(p["longitude"])),
+                apply_weather,
+                None,
+            )
+        if rows and 0 <= self.current_index < len(rows):
+            self.city_list.select_row(rows[self.current_index])
 
-        self._render_daily(daily)
-        self._render_hourly(hourly)
-        self._render_details(current)
+    def _on_city_row_activated(self, _list, row) -> None:
+        index = row.get_index()
+        if 0 <= index < len(self.places) and index != self.current_index:
+            self._select_city(index)
+
+    def _select_city(self, index: int) -> None:
+        self.current_index = index
+        self._persist_places()
+        self._render_city_list()
+        self._show_weather()
+        self.data = None
+        self.refresh()
 
     def _apply_css_classes(self) -> None:
         """Classes CSS posées en Python (aucune dans le fichier .ui)."""

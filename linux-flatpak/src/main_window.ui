@@ -35,7 +35,7 @@
             <property name="title">Gnomy</property>
             <child>
               <object class="AdwToolbarView">
-                <child type="top-bar">
+                <child type="top">
                   <object class="AdwHeaderBar">
                     <child type="start">
                       <object class="GtkButton" id="btn_search_sidebar">
@@ -79,7 +79,7 @@
             <property name="title">Météo</property>
             <child>
               <object class="AdwToolbarView">
-                <child type="top-bar">
+                <child type="top">
                   <object class="AdwHeaderBar">
                     <property name="title-widget">
                       <object class="GtkLabel" id="city_label">
