@@ -441,23 +441,33 @@ class GnomyWindow:
             child = nxt
         rows = []
         for i, place in enumerate(self.places):
-            row = Adw.ActionRow.new()
-            row.set_title(place.get("name") or "Ma position")
-            row.set_subtitle(place.get("country") or "")
-            # Mini-carte météo animée de ce lieu, à côté du nom (suffixe)
-            overlay = Gtk.Overlay(
-                valign=Gtk.Align.CENTER, css_classes=["city-weather-card"])
+            # Ligne entièrement remplie par le fond météo animé du lieu ;
+            # le texte s'adapte a la luminosité de ce fond (on-light-bg).
+            row = Gtk.ListBoxRow(css_classes=["city-row"])
+            overlay = Gtk.Overlay()
             area = Gtk.DrawingArea()
-            area.set_size_request(78, 46)
-            area.set_valign(Gtk.Align.CENTER)
+            area.set_hexpand(True)
+            area.set_valign(Gtk.Align.FILL)
+            content = Gtk.Box(
+                orientation=Gtk.Orientation.HORIZONTAL, spacing=12,
+                margin_start=12, margin_end=8, margin_top=10, margin_bottom=10,
+                css_classes=["city-row-content"],
+            )
             icon = Gtk.Image.new_from_icon_name("weather-few-clouds-symbolic")
             icon.set_pixel_size(22)
-            icon.set_halign(Gtk.Align.CENTER)
             icon.set_valign(Gtk.Align.CENTER)
             icon.set_css_classes(["city-card-icon"])
-            overlay.set_child(area)
-            overlay.add_overlay(icon)
-            row.add_suffix(overlay)
+            labels = Gtk.Box(
+                orientation=Gtk.Orientation.VERTICAL, spacing=1,
+                valign=Gtk.Align.CENTER, hexpand=True,
+            )
+            name_label = Gtk.Label(
+                label=place.get("name") or "Ma position", xalign=0, ellipsize=2)
+            name_label.set_css_classes(["city-name"])
+            sub_label = Gtk.Label(label=place.get("country") or "", xalign=0)
+            sub_label.set_css_classes(["dim-label"])
+            labels.append(name_label)
+            labels.append(sub_label)
             remove_btn = Gtk.Button(
                 icon_name="user-trash-symbolic",
                 tooltip_text="Retirer la ville",
@@ -465,20 +475,28 @@ class GnomyWindow:
                 css_classes=["flat", "remove-btn"],
             )
             remove_btn.connect("clicked", lambda _b, idx=i: self._remove_city(idx))
-            row.add_suffix(remove_btn)
+            content.append(icon)
+            content.append(labels)
+            content.append(remove_btn)
+            overlay.set_child(area)
+            overlay.add_overlay(content)
+            row.set_child(overlay)
             self.city_list.append(row)
             rows.append(row)
 
-            bg = AnimatedBackground(area)
+            bg = AnimatedBackground(
+                area,
+                on_luminance=lambda light, box=content: _set_on_light(box, light),
+            )
 
-            def apply_weather(data, _icon=icon, _row=row, _bg=bg):
+            def apply_weather(data, _icon=icon, _sub=sub_label, _bg=bg):
                 current = (data or {}).get("current") or {}
                 code = current.get("weather_code", 3)
                 is_day = bool(current.get("is_day", 1))
                 _icon.set_from_icon_name(weather.weather_icon_name(code, is_day))
                 _bg.set_condition(weather_bg_key(code, is_day))
                 temp = weather.format_temp(current.get("temperature_2m"), self.unit)
-                _row.set_subtitle(f"{temp} • {weather.weather_label(code)}")
+                _sub.set_text(f"{temp} • {weather.weather_label(code)}")
 
             self._run_async(
                 lambda p=place: weather.fetch_forecast(

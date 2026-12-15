@@ -42,14 +42,49 @@ preferencespage viewport {
   opacity: 1;
 }
 
-/* Mini-cartes météo animées des lignes de la sidebar */
-.city-weather-card {
-  border-radius: 12px;
+/* Lignes de villes entierement remplies par le fond anime du lieu :
+   le texte s'adapte a la luminosite du fond de chaque ligne. */
+.city-row {
+  border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  padding: 0;
+  margin: 3px 6px;
+}
+.city-row:selected {
+  outline: 2px solid @accent_bg_color;
+  outline-offset: -2px;
+}
+.city-row-content {
+  color: #ffffff;
+}
+.city-row-content label {
+  color: #ffffff;
+}
+.city-row-content .dim-label {
+  color: rgba(255, 255, 255, 0.80);
+}
+.city-row-content button {
+  color: #ffffff;
+}
+.city-row-content.on-light-bg {
+  color: #16233c;
+}
+.city-row-content.on-light-bg label {
+  color: #16233c;
+}
+.city-row-content.on-light-bg .dim-label {
+  color: rgba(22, 35, 60, 0.72);
+}
+.city-row-content.on-light-bg button {
+  color: #16233c;
 }
 .city-card-icon {
   color: #ffffff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+.city-row-content.on-light-bg .city-card-icon {
+  color: #16233c;
+  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.45));
 }
 
 .temperature-value {
