@@ -185,6 +185,45 @@ def fetch_forecast(latitude: float, longitude: float) -> dict:
     return _get_json(f"{FORECAST_API}?{params}")
 
 
+AIR_QUALITY_API = "https://air-quality-api.open-meteo.com/v1/air-quality"
+
+
+def fetch_air_quality(latitude: float, longitude: float) -> dict:
+    """Prévisions qualité de l'air Open-Meteo (indice européen, PM2,5/PM10)."""
+    params = urllib.parse.urlencode({
+        "latitude": latitude,
+        "longitude": longitude,
+        "hourly": "european_aqi,pm2_5,pm10",
+        "timezone": "auto",
+        "forecast_days": 7,
+    })
+    return _get_json(f"{AIR_QUALITY_API}?{params}")
+
+
+def parse_air_quality(payload: dict) -> dict:
+    """Parse la réponse air-quality en {par_heure, max_quotidien}.
+
+    L'indice utilisé est l'indice européen (european_aqi), avec repli
+    sur les PM2,5 quand il est absent.
+    """
+    hourly = (payload or {}).get("hourly") or {}
+    times = hourly.get("time") or []
+    aqi = hourly.get("european_aqi") or []
+    pm25 = hourly.get("pm2_5") or []
+    by_time: dict[str, float] = {}
+    daily_max: dict[str, float] = {}
+    for i, raw in enumerate(times):
+        value = aqi[i] if i < len(aqi) else None
+        if value is None and i < len(pm25):
+            value = pm25[i]
+        if value is None:
+            continue
+        by_time[raw] = float(value)
+        day = raw[:10]
+        daily_max[day] = max(daily_max.get(day, 0.0), float(value))
+    return {"by_time": by_time, "daily_max": daily_max}
+
+
 def upcoming_hours(hourly: dict, limit: int = 24, now: datetime | None = None) -> list[dict]:
     """Heures à venir (à partir de l'heure en cours, tolérance 30 min)."""
     if now is None:

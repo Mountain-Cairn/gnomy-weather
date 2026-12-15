@@ -6,7 +6,7 @@ set -eu
 cd "$(dirname "$0")"
 
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install -y --user flathub org.gnome.Platform//46 org.gnome.Sdk//46
+flatpak install -y --user flathub org.gnome.Platform//48 org.gnome.Sdk//48
 
 flatpak-builder --user --install --force-clean build-dir org.gnomyweather.GnomyWeather.yml
 

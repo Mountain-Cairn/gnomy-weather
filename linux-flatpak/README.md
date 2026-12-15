@@ -27,7 +27,7 @@ cartes de détails rondes/squircle) par-dessus le thème système.
 
 ```
 linux-flatpak/
-├── org.gnomyweather.GnomyWeather.yml        # Manifeste Flatpak (runtime GNOME 46)
+├── org.gnomyweather.GnomyWeather.yml        # Manifeste Flatpak (runtime GNOME 48)
 ├── org.gnomyweather.GnomyWeather.desktop    # Entrée de bureau
 ├── org.gnomyweather.GnomyWeather.metainfo.xml  # AppStream (Flathub/GNOME Software)
 ├── org.gnomyweather.GnomyWeather.svg        # Icône scalable
@@ -49,7 +49,7 @@ chmod +x build.sh
 ./build.sh
 # ou manuellement :
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install -y --user flathub org.gnome.Platform//46 org.gnome.Sdk//46
+flatpak install -y --user flathub org.gnome.Platform//48 org.gnome.Sdk//48
 flatpak-builder --user --install --force-clean build-dir org.gnomyweather.GnomyWeather.yml
 flatpak run org.gnomyweather.GnomyWeather
 ```

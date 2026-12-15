@@ -41,6 +41,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.3.0" date="2026-12-15">
+      <description>
+        <p>Bloc héros météo centré, fond animé derrière les groupes, détails en cartes, qualité de l'air Open-Meteo, cache hors-ligne, sidebar native avec cartes météo animées par ville, runtime GNOME 48.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-12">
       <description>
         <p>Première version Linux/Flatpak : GTK4 + libadwaita, thème Material You en CSS, données Open-Meteo.</p>

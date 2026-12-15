@@ -185,63 +185,63 @@
                         </child>
 
                         <child>
+                          <object class="GtkBox" id="hero_box">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">4</property>
+                            <property name="margin-start">24</property>
+                            <property name="margin-end">24</property>
+                            <property name="margin-top">20</property>
+                            <property name="margin-bottom">8</property>
+                            <child>
+                              <object class="GtkImage" id="hero_icon">
+                                <property name="icon-name">weather-few-clouds-symbolic</property>
+                                <property name="pixel-size">48</property>
+                                <property name="halign">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="hero_temp">
+                                <property name="label">—</property>
+                                <property name="xalign">0.5</property>
+                                <property name="justify">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="hero_condition">
+                                <property name="label">—</property>
+                                <property name="xalign">0.5</property>
+                                <property name="justify">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="hero_sub">
+                                <property name="label">—</property>
+                                <property name="xalign">0.5</property>
+                                <property name="justify">center</property>
+                                <property name="wrap">true</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="hero_updated">
+                                <property name="label"></property>
+                                <property name="xalign">0.5</property>
+                                <property name="justify">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkSpinner" id="load_spinner">
+                                <property name="visible">false</property>
+                                <property name="halign">center</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
                           <object class="AdwToastOverlay" id="toast_overlay">
                             <child>
                           <object class="AdwPreferencesPage">
                             <property name="hexpand">true</property>
                             <property name="vexpand">true</property>
-
-                            <!-- Conditions actuelles -->
-                            <child>
-                              <object class="AdwPreferencesGroup">
-                                <property name="title">Conditions actuelles</property>
-
-                                <child>
-                                  <object class="AdwActionRow" id="cond_row">
-                                    <property name="title">—</property>
-                                    <child type="prefix">
-                                      <object class="GtkImage" id="current_icon">
-                                        <property name="icon-name">weather-few-clouds-symbolic</property>
-                                        <property name="pixel-size">28</property>
-                                      </object>
-                                    </child>
-                                  </object>
-                                </child>
-
-                                <child>
-                                  <object class="AdwActionRow">
-                                    <property name="title">Température</property>
-                                    <child type="suffix">
-                                      <object class="GtkLabel" id="temp_value">
-                                        <property name="label">—</property>
-                                      </object>
-                                    </child>
-                                  </object>
-                                </child>
-
-                                <child>
-                                  <object class="AdwActionRow">
-                                    <property name="title">Ressenti</property>
-                                    <child type="suffix">
-                                      <object class="GtkLabel" id="feels_value">
-                                        <property name="label">—</property>
-                                      </object>
-                                    </child>
-                                  </object>
-                                </child>
-
-                                <child>
-                                  <object class="AdwActionRow">
-                                    <property name="title">Jour / Nuit</property>
-                                    <child type="suffix">
-                                      <object class="GtkLabel" id="daynight_value">
-                                        <property name="label">—</property>
-                                      </object>
-                                    </child>
-                                  </object>
-                                </child>
-                              </object>
-                            </child>
 
                             <!-- Prévisions horaires -->
                             <child>
@@ -340,84 +340,188 @@
                             <child>
                               <object class="AdwPreferencesGroup">
                                 <property name="title">Détails</property>
-
                                 <child>
-                                  <object class="AdwActionRow">
-                                    <property name="title">Vent</property>
-                                    <child type="suffix">
-                                      <object class="GtkLabel" id="detail_wind">
-                                        <property name="label">—</property>
-                                      </object>
-                                    </child>
-                                  </object>
-                                </child>
-
-                                <child>
-                                  <object class="AdwActionRow">
-                                    <property name="title">Humidité</property>
-                                    <child type="suffix">
-                                      <object class="GtkLabel" id="detail_humidity">
-                                        <property name="label">—</property>
-                                      </object>
-                                    </child>
-                                  </object>
-                                </child>
-
-                                <child>
-                                  <object class="AdwActionRow">
-                                    <property name="title">Pression</property>
-                                    <child type="suffix">
-                                      <object class="GtkLabel" id="detail_pressure">
-                                        <property name="label">—</property>
-                                      </object>
-                                    </child>
-                                  </object>
-                                </child>
-
-                                <child>
-                                  <object class="AdwActionRow">
-                                    <property name="title">Indice UV</property>
-                                    <child type="suffix">
-                                      <object class="GtkLabel" id="detail_uv">
-                                        <property name="label">—</property>
-                                      </object>
-                                    </child>
-                                  </object>
-                                </child>
-
-                                <child>
-                                  <object class="AdwActionRow">
-                                    <property name="title">Couverture nuageuse</property>
-                                    <child type="suffix">
-                                      <object class="GtkLabel" id="detail_clouds">
-                                        <property name="label">—</property>
-                                      </object>
-                                    </child>
-                                  </object>
-                                </child>
-
-                                <child>
-                                  <object class="AdwActionRow">
-                                    <property name="title">Précipitations</property>
-                                    <child type="suffix">
-                                      <object class="GtkLabel" id="detail_precip">
-                                        <property name="label">—</property>
+                                  <object class="GtkListBoxRow">
+                                    <child>
+                                      <object class="GtkGrid" id="details_grid">
+                                        <property name="column-spacing">12</property>
+                                        <property name="row-spacing">12</property>
+                                        <property name="column-homogeneous">true</property>
+                                        <property name="margin-start">12</property>
+                                        <property name="margin-end">12</property>
+                                        <property name="margin-top">12</property>
+                                        <property name="margin-bottom">12</property>
+                                        <child>
+                                          <object class="GtkBox" id="detail_card_wind">
+                                            <property name="orientation">vertical</property>
+                                            <property name="spacing">2</property>
+                                            <property name="margin-start">14</property>
+                                            <property name="margin-end">14</property>
+                                            <property name="margin-top">10</property>
+                                            <property name="margin-bottom">10</property>
+                                            <child>
+                                              <object class="GtkLabel" id="detail_card_wind_title">
+                                                <property name="label">Vent</property>
+                                                <property name="xalign">0</property>
+                                              </object>
+                                            </child>
+                                            <child>
+                                              <object class="GtkLabel" id="detail_wind">
+                                                <property name="label">—</property>
+                                                <property name="xalign">0</property>
+                                              </object>
+                                            </child>
+                                          </object>
+                                          <property name="left-attach">0</property>
+                                          <property name="top-attach">0</property>
+                                        </child>
+                                        <child>
+                                          <object class="GtkBox" id="detail_card_humidity">
+                                            <property name="orientation">vertical</property>
+                                            <property name="spacing">2</property>
+                                            <property name="margin-start">14</property>
+                                            <property name="margin-end">14</property>
+                                            <property name="margin-top">10</property>
+                                            <property name="margin-bottom">10</property>
+                                            <child>
+                                              <object class="GtkLabel" id="detail_card_humidity_title">
+                                                <property name="label">Humidité</property>
+                                                <property name="xalign">0</property>
+                                              </object>
+                                            </child>
+                                            <child>
+                                              <object class="GtkLabel" id="detail_humidity">
+                                                <property name="label">—</property>
+                                                <property name="xalign">0</property>
+                                              </object>
+                                            </child>
+                                          </object>
+                                          <property name="left-attach">1</property>
+                                          <property name="top-attach">0</property>
+                                        </child>
+                                        <child>
+                                          <object class="GtkBox" id="detail_card_pressure">
+                                            <property name="orientation">vertical</property>
+                                            <property name="spacing">2</property>
+                                            <property name="margin-start">14</property>
+                                            <property name="margin-end">14</property>
+                                            <property name="margin-top">10</property>
+                                            <property name="margin-bottom">10</property>
+                                            <child>
+                                              <object class="GtkLabel" id="detail_card_pressure_title">
+                                                <property name="label">Pression</property>
+                                                <property name="xalign">0</property>
+                                              </object>
+                                            </child>
+                                            <child>
+                                              <object class="GtkLabel" id="detail_pressure">
+                                                <property name="label">—</property>
+                                                <property name="xalign">0</property>
+                                              </object>
+                                            </child>
+                                          </object>
+                                          <property name="left-attach">0</property>
+                                          <property name="top-attach">1</property>
+                                        </child>
+                                        <child>
+                                          <object class="GtkBox" id="detail_card_uv">
+                                            <property name="orientation">vertical</property>
+                                            <property name="spacing">2</property>
+                                            <property name="margin-start">14</property>
+                                            <property name="margin-end">14</property>
+                                            <property name="margin-top">10</property>
+                                            <property name="margin-bottom">10</property>
+                                            <child>
+                                              <object class="GtkLabel" id="detail_card_uv_title">
+                                                <property name="label">Indice UV</property>
+                                                <property name="xalign">0</property>
+                                              </object>
+                                            </child>
+                                            <child>
+                                              <object class="GtkLabel" id="detail_uv">
+                                                <property name="label">—</property>
+                                                <property name="xalign">0</property>
+                                              </object>
+                                            </child>
+                                          </object>
+                                          <property name="left-attach">1</property>
+                                          <property name="top-attach">1</property>
+                                        </child>
+                                        <child>
+                                          <object class="GtkBox" id="detail_card_clouds">
+                                            <property name="orientation">vertical</property>
+                                            <property name="spacing">2</property>
+                                            <property name="margin-start">14</property>
+                                            <property name="margin-end">14</property>
+                                            <property name="margin-top">10</property>
+                                            <property name="margin-bottom">10</property>
+                                            <child>
+                                              <object class="GtkLabel" id="detail_card_clouds_title">
+                                                <property name="label">Nuages</property>
+                                                <property name="xalign">0</property>
+                                              </object>
+                                            </child>
+                                            <child>
+                                              <object class="GtkLabel" id="detail_clouds">
+                                                <property name="label">—</property>
+                                                <property name="xalign">0</property>
+                                              </object>
+                                            </child>
+                                          </object>
+                                          <property name="left-attach">0</property>
+                                          <property name="top-attach">2</property>
+                                        </child>
+                                        <child>
+                                          <object class="GtkBox" id="detail_card_precip">
+                                            <property name="orientation">vertical</property>
+                                            <property name="spacing">2</property>
+                                            <property name="margin-start">14</property>
+                                            <property name="margin-end">14</property>
+                                            <property name="margin-top">10</property>
+                                            <property name="margin-bottom">10</property>
+                                            <child>
+                                              <object class="GtkLabel" id="detail_card_precip_title">
+                                                <property name="label">Précipitations</property>
+                                                <property name="xalign">0</property>
+                                              </object>
+                                            </child>
+                                            <child>
+                                              <object class="GtkLabel" id="detail_precip">
+                                                <property name="label">—</property>
+                                                <property name="xalign">0</property>
+                                              </object>
+                                            </child>
+                                          </object>
+                                          <property name="left-attach">1</property>
+                                          <property name="top-attach">2</property>
+                                        </child>
                                       </object>
                                     </child>
                                   </object>
                                 </child>
                               </object>
                             </child>
-
-                          </object>
-                          </child>
                           </object>
                         </child>
                       </object>
                         </child>
                       </object>
                     </child>
-
+                  </object>
+                </child>
+                    <child>
+                      <object class="AdwStatusPage" id="error_page">
+                        <property name="icon-name">network-wired-symbolic</property>
+                        <property name="title">Données indisponibles</property>
+                        <property name="description">Vérifiez votre connexion réseau, puis réessayez.</property>
+                        <child>
+                          <object class="GtkButton" id="btn_retry">
+                            <property name="label">Réessayer</property>
+                            <property name="halign">center</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
                   </object>
                 </child>
               </object>

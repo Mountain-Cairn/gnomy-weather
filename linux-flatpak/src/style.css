@@ -28,6 +28,39 @@ preferencespage viewport {
   font-weight: 800;
 }
 
+/* ---- Bloc héros météo (sur le fond animé, texte adapté) ---- */
+.hero-condition {
+  font-size: 16pt;
+  font-weight: 600;
+  color: #ffffff;
+}
+.hero-temp {
+  color: #ffffff;
+  font-size: 48pt;
+  font-weight: 800;
+}
+.hero-sub {
+  color: rgba(255, 255, 255, 0.88);
+}
+.hero-updated {
+  color: rgba(255, 255, 255, 0.70);
+  font-size: 9pt;
+}
+.hero-icon {
+  color: #ffffff;
+}
+.on-light-bg .hero-condition,
+.on-light-bg .hero-temp,
+.on-light-bg .hero-icon {
+  color: #16233c;
+}
+.on-light-bg .hero-sub {
+  color: rgba(22, 35, 60, 0.82);
+}
+.on-light-bg .hero-updated {
+  color: rgba(22, 35, 60, 0.70);
+}
+
 /* ---- Écran d'accueil (première recherche, sur le fond animé) ---- */
 .welcome-title {
   color: #ffffff;

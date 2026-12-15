@@ -31,7 +31,7 @@ concurrency:
 env:
   APP_ID: org.gnomyweather.GnomyWeather
   MANIFEST: linux-flatpak/org.gnomyweather.GnomyWeather.yml
-  RUNTIME_VERSION: "46"
+  RUNTIME_VERSION: "48"
 
 jobs:
   validate:
@@ -46,7 +46,8 @@ jobs:
       - name: Syntaxe Python, XML et cohérence des identifiants
         run: |
           set -euo pipefail
-          python3 -m py_compile linux-flatpak/src/weather.py linux-flatpak/src/gnomy-weather.py
+          python3 -m py_compile linux-flatpak/src/weather.py linux-flatpak/src/gnomy-weather.py linux-flatpak/src/background.py
+          python3 -m unittest discover -s linux-flatpak/tests -v
           python3 - <<'PY'
           import re, pathlib, xml.etree.ElementTree as ET
 
@@ -79,7 +80,7 @@ jobs:
     # Conteneur officiel utilisé par Flathub/GNOME pour builder les Flatpak
     # (inclut flatpak, flatpak-builder et le SDK GNOME correspondant).
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-46
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-48
       options: --privileged
 
     steps:
@@ -159,7 +160,7 @@ jobs:
             flatpak run ${{ env.APP_ID }}
             ```
 
-            > Prérequis : le runtime GNOME 46 (installé automatiquement depuis Flathub).
+            > Prérequis : le runtime GNOME 48 (installé automatiquement depuis Flathub).
             > Données météo : Open-Meteo. Pensez à vérifier le SHA-256 dans le fichier `.sha256` joint.
           files: |
             dist/${{ env.APP_ID }}.flatpak

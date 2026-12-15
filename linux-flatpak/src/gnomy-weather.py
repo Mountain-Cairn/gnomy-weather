@@ -26,6 +26,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
 import weather  # noqa: E402
+from background import AnimatedBackground, _set_on_light, weather_bg_key  # noqa: E402
 
 APP_ID = "org.gnomyweather.GnomyWeather"
 WEEKDAYS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"]
@@ -82,233 +83,15 @@ def save_config(cfg: dict) -> None:
         pass
 
 
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
-
-
-def _lerp_color(c1, c2, t: float):
-    return tuple(_lerp(c1[i], c2[i], t) for i in range(3))
-
-
-def weather_bg_key(code: int, is_day: bool) -> str:
-    """Clé de palette du fond animé selon un code météo WMO."""
-    if 95 <= code <= 99:
-        return "storm"
-    if code in (71, 73, 75, 77, 85, 86):
-        return "snow"
-    if 51 <= code <= 67 or 80 <= code <= 82:
-        return "rain"
-    if code in (45, 48):
-        return "fog"
-    if not is_day:
-        return "night" if code <= 2 else "cloud"
-    if code == 0:
-        return "clear"
-    if code <= 2:
-        return "partly"
-    return "cloud"
-
-
-def _set_on_light(widget, is_light: bool) -> None:
-    """Bascule la classe CSS "on-light-bg" (texte sombre sur fond clair)."""
-    if widget is None:
-        return
-    if is_light:
-        widget.add_css_class("on-light-bg")
-    else:
-        widget.remove_css_class("on-light-bg")
-
-
-def _hash01(n: float) -> float:
-    """Nombre pseudo-aléatoire déterministe dans [0, 1) pour les particules."""
-    x = math.sin(n * 127.1 + 311.7) * 43758.5453
-    return x - math.floor(x)
-
-
-class AnimatedBackground:
-    """Fond Material animé (dégradé + cercles dérivants + effets météo).
-
-    La palette change selon la condition actuelle (transition douce de
-    ~1,5 s), les effets (soleil, pluie, neige, étoiles, brouillard…)
-    sont dessinés au Caire dans le drawfunc du GtkDrawingArea.
-
-    Signature GTK4/PyGObject du drawfunc : (area, cr, width, height, data).
-    """
-
-    PALETTES = {
-        #            haut                    bas
-        "clear":  ((0.30, 0.54, 0.86), (0.63, 0.79, 0.95)),
-        "partly": ((0.37, 0.51, 0.73), (0.18, 0.24, 0.39)),
-        "cloud":  ((0.45, 0.52, 0.62), (0.24, 0.30, 0.39)),
-        "fog":    ((0.62, 0.68, 0.75), (0.43, 0.48, 0.56)),
-        "rain":   ((0.24, 0.32, 0.48), (0.10, 0.14, 0.22)),
-        "snow":   ((0.52, 0.66, 0.84), (0.79, 0.87, 0.95)),
-        "storm":  ((0.17, 0.17, 0.29), (0.05, 0.05, 0.10)),
-        "night":  ((0.05, 0.08, 0.20), (0.11, 0.15, 0.31)),
-    }
-
-    def __init__(self, area: Gtk.DrawingArea, on_luminance=None):
-        self.area = area
-        self.key = "partly"
-        self._from = self.PALETTES[self.key]
-        self._to = self.PALETTES[self.key]
-        self._t0 = GLib.get_monotonic_time()
-        self._on_luminance = on_luminance
-        self._is_light: bool | None = None
-        area.set_draw_func(self._draw, None)
-        self._timeout_id = GLib.timeout_add(50, self._tick)
-        area.connect("destroy", self._on_area_destroy)
-
-    def _on_area_destroy(self, *_args) -> None:
-        GLib.source_remove(self._timeout_id)
-
-    def set_condition(self, key: str) -> None:
-        if key == self.key or key not in self.PALETTES:
-            return
-        self._from = self._palette_now()
-        self._to = self.PALETTES[key]
-        self.key = key
-        self._t0 = GLib.get_monotonic_time()
-        self.area.queue_draw()
-
-    def _palette_now(self):
-        elapsed = (GLib.get_monotonic_time() - self._t0) / 1_500_000.0
-        t = min(1.0, max(0.0, elapsed))
-        t = t * t * (3 - 2 * t)  # smoothstep
-        return (_lerp_color(self._from[0], self._to[0], t),
-                _lerp_color(self._from[1], self._to[1], t))
-
-    def _tick(self) -> bool:
-        self.area.queue_draw()
-        return True
-
-    def _draw(self, area, cr, width, height, data) -> None:
-        if width <= 0 or height <= 0:
-            return
-        t = GLib.get_monotonic_time() / 1_000_000.0
-        top, bottom = self._palette_now()
-        # Adaptation de la couleur du texte à la luminosité du fond
-        luminance = sum(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-                        for c in (top, bottom)) / 2
-        is_light = luminance >= 0.58
-        if self._on_luminance is not None and is_light != self._is_light:
-            self._is_light = is_light
-            self._on_luminance(is_light)
-
-        gradient = cr.create_linear_pattern(0, 0, 0, height)
-        gradient.add_color_stop_rgba(0.0, *top, 1.0)
-        gradient.add_color_stop_rgba(1.0, *bottom, 1.0)
-        cr.set_source(gradient)
-        cr.rectangle(0, 0, width, height)
-        cr.fill()
-
-        # Grands cercles pâles qui dérivent lentement (motif de la capture)
-        scale = max(width, 1) / 430.0
-        blobs = [(0.18, 0.02, 150), (0.55, -0.05, 190), (0.85, 0.10, 130),
-                 (0.35, 0.28, 110), (0.95, 0.45, 160)]
-        for i, (fx, fy, r) in enumerate(blobs):
-            x = fx * width + math.sin(t * 0.11 + i * 1.7) * 26
-            y = fy * height + math.cos(t * 0.09 + i * 2.3) * 16
-            alpha = 0.055 + 0.018 * math.sin(t * 0.35 + i)
-            cr.arc(x, y, r * scale, 0, 2 * math.pi)
-            cr.set_source_rgba(1.0, 1.0, 1.0, alpha)
-            cr.fill()
-
-        key = self.key
-        if key == "clear":
-            self._draw_sun(cr, width, height, t)
-        elif key == "night":
-            self._draw_stars(cr, width, height, t)
-        elif key in ("rain", "storm"):
-            self._draw_rain(cr, width, height, t)
-            if key == "storm":
-                flash = max(0.0, math.sin(t * 0.6)) ** 24
-                if flash > 0.02:
-                    cr.set_source_rgba(0.9, 0.92, 1.0, flash * 0.13)
-                    cr.rectangle(0, 0, width, height)
-                    cr.fill()
-        elif key == "snow":
-            self._draw_snow(cr, width, height, t)
-        elif key == "fog":
-            self._draw_fog(cr, width, height, t)
-        elif key in ("partly", "cloud"):
-            self._draw_clouds(cr, width, height, t)
-
-    @staticmethod
-    def _draw_sun(cr, width, height, t) -> None:
-        cx, cy = width * 0.78, height * 0.16
-        radius = min(width, height) * 0.55 * (1 + 0.03 * math.sin(t * 0.8))
-        glow = cr.create_radial_pattern(cx, cy, 10, cx, cy, radius)
-        glow.add_color_stop_rgba(0.0, 1.0, 0.85, 0.45)
-        glow.add_color_stop_rgba(1.0, 1.0, 0.75, 0.25, 0.0)
-        cr.set_source(glow)
-        cr.arc(cx, cy, radius, 0, 2 * math.pi)
-        cr.fill()
-
-    @staticmethod
-    def _draw_stars(cr, width, height, t) -> None:
-        cr.set_source_rgba(1.0, 1.0, 1.0, 0.85)
-        for i in range(80):
-            x = _hash01(i * 3.1) * width
-            y = _hash01(i * 7.7) * height * 0.75
-            r = 0.8 + _hash01(i * 13.3) * 1.4
-            alpha = 0.25 + 0.55 * abs(math.sin(t * (0.6 + _hash01(i)) + i))
-            cr.set_source_rgba(1.0, 1.0, 1.0, alpha * 0.8)
-            cr.arc(x, y, r, 0, 2 * math.pi)
-            cr.fill()
-
-    @staticmethod
-    def _draw_rain(cr, width, height, t) -> None:
-        cr.set_line_width(1.4)
-        cr.set_source_rgba(1.0, 1.0, 1.0, 0.18)
-        cr.new_path()
-        for i in range(46):
-            speed = 480 + (i % 5) * 95
-            x = ((i * 173 + t * speed) % (width + 90)) - 45
-            y = ((i * 311 + t * speed * 1.65) % (height + 60)) - 30
-            cr.move_to(x, y)
-            cr.line_to(x - 6, y + 18)
-        cr.stroke()
-
-    @staticmethod
-    def _draw_snow(cr, width, height, t) -> None:
-        for i in range(55):
-            speed = 35 + _hash01(i * 5.5) * 55
-            y = (i * 97 + t * speed) % (height + 10) - 5
-            x = _hash01(i * 9.3) * width + math.sin(t * 0.9 + i) * 12
-            r = 1.2 + _hash01(i * 3.7) * 2.0
-            cr.set_source_rgba(1.0, 1.0, 1.0, 0.75)
-            cr.arc(x, y, r, 0, 2 * math.pi)
-            cr.fill()
-
-    @staticmethod
-    def _draw_fog(cr, width, height, t) -> None:
-        for i in range(6):
-            y = height * (0.15 + i * 0.15) + math.sin(t * 0.25 + i * 1.4) * 10
-            cr.set_source_rgba(1.0, 1.0, 1.0, 0.07)
-            cr.rectangle(-20, y, width + 40, 34)
-            cr.fill()
-
-    @staticmethod
-    def _draw_clouds(cr, width, height, t) -> None:
-        for i in range(5):
-            cx = ((_hash01(i * 4.1) * width + t * (12 + i * 5)) % (width + 320)) - 160
-            cy = height * (0.10 + i * 0.09)
-            cr.save()
-            cr.translate(cx, cy)
-            cr.scale(1.9, 0.55)
-            cr.set_source_rgba(1.0, 1.0, 1.0, 0.10 - i * 0.01)
-            cr.arc(0, 0, 90 + i * 16, 0, 2 * math.pi)
-            cr.fill()
-            cr.restore()
-
-
 class GnomyWindow:
     def __init__(self, app: Adw.Application):
         self.app = app
         self.cfg = load_config()
         self.unit = self.cfg.get("unit", "c")
-        self.metric = "conditions"  # conditions | vent | air
+        _saved_metric = self.cfg.get("metric", "conditions")
+        self.metric = _saved_metric if _saved_metric in ("conditions", "vent", "air") else "conditions"
+        self._air_by_time: dict = {}
+        self._air_daily_max: list = []
         self.data: dict | None = None
         # Villes : nouveau format "places" (+ ville courante), avec
         # migration depuis l'ancien format à ville unique.
@@ -345,11 +128,15 @@ class GnomyWindow:
         self.window.set_application(app)
         self.toast_overlay: Adw.ToastOverlay = builder.get_object("toast_overlay")
         self.bg_area = builder.get_object("bg_area")
-        self.cond_row = builder.get_object("cond_row")
-        self.current_icon = builder.get_object("current_icon")
-        self.temp_value = builder.get_object("temp_value")
-        self.feels_value = builder.get_object("feels_value")
-        self.daynight_value = builder.get_object("daynight_value")
+        self.hero_icon = builder.get_object("hero_icon")
+        self.hero_temp = builder.get_object("hero_temp")
+        self.hero_condition = builder.get_object("hero_condition")
+        self.hero_sub = builder.get_object("hero_sub")
+        self.hero_updated = builder.get_object("hero_updated")
+        self._hero_box = builder.get_object("hero_box")
+        self.load_spinner = builder.get_object("load_spinner")
+        self._error_page = builder.get_object("error_page")
+        self.btn_retry = builder.get_object("btn_retry")
         self.warning_banner = builder.get_object("warning_banner")
         self.detail_wind = builder.get_object("detail_wind")
         self.detail_humidity = builder.get_object("detail_humidity")
@@ -390,12 +177,22 @@ class GnomyWindow:
 
         self.city_list.connect("row-activated", self._on_city_row_activated)
         self._apply_css_classes()
+        for _cid in ("wind", "humidity", "pressure", "uv", "clouds", "precip"):
+            _card = builder.get_object(f"detail_card_{_cid}")
+            if _card is not None:
+                _card.set_css_classes(["card"])
+            _title = builder.get_object(f"detail_card_{_cid}_title")
+            if _title is not None:
+                _title.set_css_classes(["dim-label", "caption"])
         self._render_city_list()
         self._setup_dark()
         self._chart_values: list[int] = []
         self._has_warning = False
         self.hourly_chart.set_draw_func(self._draw_hourly_chart, None)
-        self.bg = AnimatedBackground(self.bg_area)
+        self.bg = AnimatedBackground(
+            self.bg_area,
+            on_luminance=lambda light: _set_on_light(self._hero_box, light),
+        )
         self.welcome_bg = AnimatedBackground(
             self.welcome_bg_area,
             on_luminance=lambda light: _set_on_light(self.welcome_box, light),
@@ -444,12 +241,18 @@ class GnomyWindow:
         action = Gio.SimpleAction.new("quit", None)
         action.connect("activate", lambda *_: self.app.quit())
         self.app.add_action(action)
+        # Raccourcis clavier
+        self.app.set_accels_for_action("app.refresh", ["<Primary>r", "F5"])
+        self.app.set_accels_for_action("app.search", ["<Primary>f"])
+        self.app.set_accels_for_action("app.quit", ["<Primary>q", "<Primary>w"])
+        self.app.set_accels_for_action("app.toggle-unit", ["<Primary>u"])
 
     def _toggle_unit(self, *_args) -> None:
         self.unit = "f" if self.unit == "c" else "c"
         self.cfg["unit"] = self.unit
         save_config(self.cfg)
         self.render()
+        self._render_city_list()  # les temperatures de la sidebar suivent l'unite
 
     def _toggle_theme(self, *_args) -> None:
         manager = Adw.StyleManager.get_default()
@@ -461,13 +264,30 @@ class GnomyWindow:
             else Adw.ColorScheme.FORCE_DARK
         )
 
+    def _read_version(self) -> str:
+        """Version lue dans les metadonnees AppStream, repli 1.2.9."""
+        import re as _re
+        candidates = [
+            Path("/app/share/metainfo/org.gnomyweather.GnomyWeather.metainfo.xml"),
+            Path(__file__).resolve().parent.parent / "org.gnomyweather.GnomyWeather.metainfo.xml",
+            Path.cwd() / "linux-flatpak/org.gnomyweather.GnomyWeather.metainfo.xml",
+        ]
+        for candidate in candidates:
+            try:
+                match = _re.search(r'<release version="([^"]+)"', candidate.read_text(encoding="utf-8"))
+                if match:
+                    return match.group(1)
+            except Exception:
+                continue
+        return "1.2.9"
+
     def _about(self, *_args) -> None:
         dialog = Adw.AboutWindow(
             transient_for=self.window,
             application_name="Gnomy Weather",
             application_icon=APP_ID,
             developer_name="Gnomy Weather (portage Linux/Flatpak)",
-            version="1.0.0",
+            version=self._read_version(),
             license_type=Gtk.License.LGPL_3_0,
             comments="Météo Material You sous GTK4/libadwaita, données Open-Meteo.",
             modal=True,
@@ -478,6 +298,12 @@ class GnomyWindow:
     def _setup_buttons(self) -> None:
         self.btn_refresh.connect("clicked", lambda *_: self.refresh())
         self.btn_search.connect("clicked", lambda *_: self._open_search())
+        self.btn_retry.connect(
+            "clicked", lambda *_: (self._show_weather(), self.refresh()))
+        for btn, label in ((self.btn_refresh, "Actualiser"),
+                           (self.btn_search, "Rechercher une ville"),
+                           (self.btn_menu, "Menu")):
+            btn.set_accessible_label(label)
 
     # ---- Navigation accueil / météo ------------------------------------
     def _update_header_title(self) -> None:
@@ -679,7 +505,11 @@ class GnomyWindow:
             (self._sidebar_title, ["title"]),
             (self.city_list, ["navigation-sidebar"]),
             (self.suggestion_list, ["boxed-list"]),
-            (self.temp_value, ["title-1", "temperature-value"]),
+            (self.hero_temp, ["hero-temp"]),
+            (self.hero_condition, ["hero-condition"]),
+            (self.hero_sub, ["hero-sub"]),
+            (self.hero_updated, ["hero-updated"]),
+            (self.hero_icon, ["hero-icon"]),
             (self._welcome_hint, ["welcome-hint"]),
             (self._welcome_title, ["welcome-title"]),
             (self.welcome_entry, ["welcome-search"]),
@@ -717,12 +547,14 @@ class GnomyWindow:
         self.refresh()
 
     # ---- réseau (thread + idle) ----------------------------------------
-    def _run_async(self, fn, on_done, error_msg=None):
+    def _run_async(self, fn, on_done, error_msg=None, on_error=None):
         def worker():
             try:
                 result = fn()
             except Exception as exc:  # réseau/API
-                if error_msg:
+                if on_error is not None:
+                    GLib.idle_add(on_error)
+                elif error_msg:
                     GLib.idle_add(lambda: self._toast(f"{error_msg} ({exc})"))
                 return
             GLib.idle_add(on_done, result)
@@ -731,15 +563,53 @@ class GnomyWindow:
 
     def refresh(self) -> None:
         place = dict(self.place)
+        cached = self._load_cache(place)
+        if cached is not None:
+            self.data = cached
+            self.render()
+        self.load_spinner.set_visible(True)
+        self.load_spinner.start()
         self._run_async(
             lambda: weather.fetch_forecast(place["latitude"], place["longitude"]),
             self._on_forecast_done,
-            "Données météo indisponibles.",
+            None,
+            on_error=self._on_forecast_error,
         )
 
     def _on_forecast_done(self, data) -> None:
+        self.load_spinner.stop()
+        self.load_spinner.set_visible(False)
         self.data = data
+        self._save_cache(self.place, data)
         self.render()
+
+    def _on_forecast_error(self) -> None:
+        self.load_spinner.stop()
+        self.load_spinner.set_visible(False)
+        if self.data:
+            self._toast("Données météo indisponibles (affichage des dernières données).")
+            return
+        self.content_stack.set_visible_child(self._error_page)
+
+    def _cache_path(self, place: dict) -> Path:
+        base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+        key = f"{float(place['latitude']):.4f}_{float(place['longitude']):.4f}"
+        return Path(base) / "gnomy-weather" / f"{key}.json"
+
+    def _load_cache(self, place: dict):
+        try:
+            payload = json.loads(self._cache_path(place).read_text(encoding="utf-8"))
+            return payload.get("data")
+        except Exception:
+            return None
+
+    def _save_cache(self, place: dict, data) -> None:
+        try:
+            path = self._cache_path(place)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({"data": data}, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
 
     # ---- rendu ----------------------------------------------------------
     def render(self) -> None:
@@ -754,17 +624,17 @@ class GnomyWindow:
 
         code = current.get("weather_code", 3)
         is_day = bool(current.get("is_day", 1))
-        self.current_icon.set_icon_name(weather.weather_icon_name(code, is_day))
-        self.cond_row.set_title(
+        self.hero_icon.set_icon_name(weather.weather_icon_name(code, is_day))
+        self.hero_condition.set_text(
             weather.weather_label(code) + ("" if is_day else " (nuit)"))
         feels = weather.format_temp(current.get("apparent_temperature"), self.unit)
-        self.cond_row.set_subtitle(f"Ressenti {feels}")
-        self.temp_value.set_text(weather.format_temp(current.get("temperature_2m"), self.unit))
-        self.feels_value.set_text(feels)
+        self.hero_temp.set_text(weather.format_temp(current.get("temperature_2m"), self.unit))
         tmax = (daily.get("temperature_2m_max") or [None])[0]
         tmin = (daily.get("temperature_2m_min") or [None])[0]
-        self.daynight_value.set_text(
+        self.hero_sub.set_text(
+            f"Ressenti {feels} · "
             f"{weather.format_temp(tmax, self.unit)} / {weather.format_temp(tmin, self.unit)}")
+        self.hero_updated.set_text(f"Mis à jour à {datetime.now():%H:%M}")
         self.bg.set_condition(weather_bg_key(code, is_day))
 
         warning = weather.warning_for(current.get("temperature_2m"))
@@ -788,7 +658,6 @@ class GnomyWindow:
                 btn = Gtk.ToggleButton(label=label)
                 btn.set_css_classes(["pill"])
                 if group is None:
-                    btn.set_active(True)
                     group = btn
                 else:
                     btn.set_group(group)
@@ -796,21 +665,49 @@ class GnomyWindow:
                 buttons[metric] = btn
                 container.append(btn)
             self._chip_buttons[id(container)] = buttons
+            buttons.get(self.metric, buttons["conditions"]).set_active(True)
 
     def _on_chip_toggled(self, btn: Gtk.ToggleButton, metric: str) -> None:
         if not btn.get_active():
             return
-        if metric == "air":
-            self._toast("Qualité de l'air : bientôt (API dédiée Open-Meteo).")
-            btn.set_active(False)
-            for buttons in self._chip_buttons.values():
-                buttons["conditions"].set_active(True)
-            return
         self.metric = metric
+        self.cfg["metric"] = metric
+        save_config(self.cfg)
+        if metric == "air":
+            self._load_air_quality()
+            return
+        self.render()
+
+    def _load_air_quality(self) -> None:
+        place = dict(self.place)
+        self._run_async(
+            lambda: weather.fetch_air_quality(place["latitude"], place["longitude"]),
+            self._on_air_done,
+            None,
+            on_error=self._on_air_error,
+        )
+
+    def _on_air_done(self, data) -> None:
+        parsed = weather.parse_air_quality(data or {})
+        self._air_by_time = parsed["by_time"]
+        _daily = parsed["daily_max"]
+        self._air_daily_max = [_daily.get(day) for day in (self.data or {}).get("daily", {}).get("time", [])]
+        self.render()
+
+    def _on_air_error(self) -> None:
+        self._toast("Qualité de l'air indisponible.")
+        self.metric = "conditions"
+        self.cfg["metric"] = "conditions"
+        save_config(self.cfg)
+        for buttons in self._chip_buttons.values():
+            buttons["conditions"].set_active(True)
         self.render()
 
     def _metric_value(self, day: dict, i: int) -> tuple[str, float | None, float | None]:
         """Retourne (texte principal, valeur max, valeur min) selon le chip actif."""
+        if self.metric == "air":
+            air = self._air_daily_max[i] if i < len(getattr(self, "_air_daily_max", [])) else None
+            return (f"{round(air)} AQI" if air is not None else "—"), air, None
         if self.metric == "vent":
             wind = (day.get("wind_speed_10m_max") or [None] * 99)[i]
             return weather.format_wind(wind, self.unit), wind, None
@@ -857,11 +754,14 @@ class GnomyWindow:
             box.append(self._label(item["time"].strftime("%H:%M"), "hour-time", align_center=True))
             box.append(self._weather_image(item["code"] or 3, item["is_day"], 22))
             self.hourly_box.append(box)
-            raw = item["wind"] if self.metric == "vent" else item["temperature"]
-            if self.metric == "vent":
+            if self.metric == "air":
+                air = getattr(self, "_air_by_time", {}).get(item["time"].strftime("%Y-%m-%dT%H:%M"))
+                values.append(round(air) if air is not None else 0)
+            elif self.metric == "vent":
+                raw = item["wind"]
                 values.append(round(raw) if raw is not None else 0)
             else:
-                disp = weather.to_display_temp(raw, self.unit)
+                disp = weather.to_display_temp(item["temperature"], self.unit)
                 values.append(disp if disp is not None else 0)
         # Graphique continu sous les colonnes (mêmes centres x = i*64 + 32)
         self._chart_values = values
