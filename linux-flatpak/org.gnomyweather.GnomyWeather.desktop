@@ -6,6 +6,6 @@ Exec=gnomy-weather
 Icon=org.gnomyweather.GnomyWeather
 Terminal=false
 Type=Application
-Categories=GTK;Utility;Weather;
+Categories=GTK;Utility;
 Keywords=weather;météo;forecast;prévisions;open-meteo;
 StartupWMClass=org.gnomyweather.GnomyWeather
