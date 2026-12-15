@@ -88,4 +88,5 @@ aux fichiers personnels.
 ## Notes
 
 - Licence du projet d'origine : LGPL-3.0-or-later (voir `../LICENSE.md`/LICENSE).
+- Icônes météo : pack coloré par défaut de Breezy Weather (`src/icons/`, PNG du projet amont, même licence).
 - Données météo : Open-Meteo (CC BY 4.0), voir https://open-meteo.com

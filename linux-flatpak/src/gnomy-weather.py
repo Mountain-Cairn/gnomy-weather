@@ -55,6 +55,24 @@ def find_resource(name: str) -> Path:
     raise FileNotFoundError(f"Ressource introuvable : {name} (cherché dans {resource_dirs()})")
 
 
+def weather_icon_path(code: int, is_day: bool = True):
+    """Chemin d'une icône couleur du pack par défaut de Breezy Weather."""
+    name = weather.weather_icon_file(code, is_day)
+    for directory in resource_dirs():
+        candidate = directory / "icons" / name
+        if candidate.exists():
+            return str(candidate)
+    return None
+
+
+def _set_weather_image(image: Gtk.Image, code: int, is_day: bool) -> None:
+    path = weather_icon_path(code, is_day)
+    if path is not None:
+        image.set_from_file(path)
+    else:
+        image.set_from_icon_name(weather.weather_icon_name(code, is_day))
+
+
 def config_path() -> Path:
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return Path(base) / "gnomy-weather" / "config.json"
@@ -453,7 +471,7 @@ class GnomyWindow:
                 margin_start=12, margin_end=8, margin_top=10, margin_bottom=10,
                 css_classes=["city-row-content"],
             )
-            icon = Gtk.Image.new_from_icon_name("weather-few-clouds-symbolic")
+            icon = self._weather_image(2, True, 22)
             icon.set_pixel_size(22)
             icon.set_valign(Gtk.Align.CENTER)
             icon.set_css_classes(["city-card-icon"])
@@ -493,7 +511,7 @@ class GnomyWindow:
                 current = (data or {}).get("current") or {}
                 code = current.get("weather_code", 3)
                 is_day = bool(current.get("is_day", 1))
-                _icon.set_from_icon_name(weather.weather_icon_name(code, is_day))
+                _set_weather_image(_icon, code, is_day)
                 _bg.set_condition(weather_bg_key(code, is_day))
                 temp = weather.format_temp(current.get("temperature_2m"), self.unit)
                 _sub.set_text(f"{temp} • {weather.weather_label(code)}")
@@ -647,7 +665,7 @@ class GnomyWindow:
 
         code = current.get("weather_code", 3)
         is_day = bool(current.get("is_day", 1))
-        self.hero_icon.set_icon_name(weather.weather_icon_name(code, is_day))
+        _set_weather_image(self.hero_icon, code, is_day)
         self.hero_condition.set_text(
             weather.weather_label(code) + ("" if is_day else " (nuit)"))
         feels = weather.format_temp(current.get("apparent_temperature"), self.unit)
@@ -740,7 +758,11 @@ class GnomyWindow:
 
     @staticmethod
     def _weather_image(code, is_day, size: int = 24) -> Gtk.Image:
-        image = Gtk.Image.new_from_icon_name(weather.weather_icon_name(code, is_day))
+        path = weather_icon_path(code, is_day)
+        if path is not None:
+            image = Gtk.Image.new_from_file(path)
+        else:
+            image = Gtk.Image.new_from_icon_name(weather.weather_icon_name(code, is_day))
         image.set_pixel_size(size)
         image.set_halign(Gtk.Align.CENTER)
         return image

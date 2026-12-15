@@ -22,6 +22,16 @@ class TestWeatherCodes(unittest.TestCase):
         self.assertEqual(weather.weather_icon_name(71, True), "weather-snow-symbolic")
         self.assertEqual(weather.weather_icon_name(45, True), "weather-fog-symbolic")
 
+    def test_icon_files_pack_defaut_breezy(self):
+        self.assertEqual(weather.weather_icon_file(0, True), "weather_clear_day.png")
+        self.assertEqual(weather.weather_icon_file(0, False), "weather_clear_night.png")
+        self.assertEqual(weather.weather_icon_file(2, True), "weather_partly_cloudy_day.png")
+        self.assertEqual(weather.weather_icon_file(61), "weather_rain.png")
+        self.assertEqual(weather.weather_icon_file(71), "weather_snow.png")
+        self.assertEqual(weather.weather_icon_file(95), "weather_thunder.png")
+        self.assertEqual(weather.weather_icon_file(99), "weather_thunderstorm.png")
+        self.assertEqual(weather.weather_icon_file(3), "weather_cloudy.png")
+
 
 class TestConversions(unittest.TestCase):
     def test_temp_celsius_fahrenheit(self):

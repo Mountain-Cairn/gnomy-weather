@@ -95,6 +95,28 @@ def weather_icon_name(code: int, is_day: bool = True) -> str:
     return "weather-overcast-symbolic"
 
 
+def weather_icon_file(code: int, is_day: bool = True) -> str:
+    """Fichier du pack d'icônes couleur par défaut de Breezy Weather.
+
+    (PNG 256x256 fournis par le projet amont, dossier src/icons/.)
+    """
+    if code == 0:
+        return "weather_clear_day.png" if is_day else "weather_clear_night.png"
+    if code in (1, 2):
+        return "weather_partly_cloudy_day.png" if is_day else "weather_partly_cloudy_night.png"
+    if code in (45, 48):
+        return "weather_fog.png"
+    if 51 <= code <= 67 or 80 <= code <= 82:
+        return "weather_rain.png"
+    if 71 <= code <= 77 or 85 <= code <= 86:
+        return "weather_snow.png"
+    if code == 95:
+        return "weather_thunder.png"
+    if 96 <= code <= 99:
+        return "weather_thunderstorm.png"
+    return "weather_cloudy.png"
+
+
 def to_display_temp(celsius: float | None, unit: str) -> int | None:
     if celsius is None:
         return None
