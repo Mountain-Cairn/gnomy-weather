@@ -458,7 +458,7 @@ class GnomyWindow:
                 icon_name="user-trash-symbolic",
                 tooltip_text="Retirer la ville",
                 valign=Gtk.Align.CENTER,
-                css_classes=["flat"],
+                css_classes=["flat", "remove-btn"],
             )
             remove_btn.connect("clicked", lambda _b, idx=i: self._remove_city(idx))
             row.add_suffix(remove_btn)

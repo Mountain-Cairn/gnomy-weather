@@ -14,6 +14,23 @@ preferencespage viewport {
   background: transparent;
 }
 
+/* Groupes légèrement translucides sur le fond animé (façon GNOME Weather) */
+preferencespage list {
+  background: rgba(255, 255, 255, 0.85);
+}
+window.dark preferencespage list {
+  background: rgba(10, 14, 22, 0.80);
+}
+
+/* Corbeille des lignes de villes : révélée au survol / au focus */
+.navigation-sidebar row button.remove-btn {
+  opacity: 0;
+}
+.navigation-sidebar row:hover button.remove-btn,
+.navigation-sidebar row:focus-within button.remove-btn {
+  opacity: 1;
+}
+
 /* Mini-cartes météo animées des lignes de la sidebar */
 .city-weather-card {
   border-radius: 12px;
