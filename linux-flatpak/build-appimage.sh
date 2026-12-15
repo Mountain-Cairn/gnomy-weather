@@ -49,6 +49,10 @@ PLATLIB=$(python3 -c 'import sysconfig; print(sysconfig.get_path("platlib"))')
 cp -L "$(command -v python3)" "$APPDIR/usr/bin/python3"
 cp -a "$STDLIB" "$APPDIR/usr/lib/python$PYVER"
 find "$APPDIR/usr/lib/python$PYVER" -name "__pycache__" -type d -prune -exec rm -rf {} +
+# Les .o statiques (config-*) font echouer patchelf de linuxdeploy
+# ("wrong ELF type") et sont inutiles a l'execution.
+find "$APPDIR/usr/lib/python$PYVER" -name "*.o" -delete
+rm -rf "$APPDIR/usr/lib/python$PYVER"/config-*
 mkdir -p "$APPDIR/usr/lib/python$PYVER/site-packages"
 for pkg in gi cairo; do
     if [ -d "$PLATLIB/$pkg" ]; then
