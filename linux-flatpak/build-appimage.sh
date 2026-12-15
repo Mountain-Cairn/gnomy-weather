@@ -35,6 +35,12 @@ cp "$SRC/gnomy-weather.py" "$SRC/weather.py" "$SRC/main_window.ui" "$SRC/style.c
 cp "$ROOT/$APP_ID.desktop" "$APPDIR/usr/share/applications/"
 cp "$ROOT/$APP_ID.metainfo.xml" "$APPDIR/usr/share/metainfo/"
 cp "$ROOT/$APP_ID.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/"
+# PNG 256x256 a la racine de l'AppDir : requis par appimagetool (.DirIcon)
+if command -v rsvg-convert >/dev/null 2>&1; then
+    mkdir -p "$APPDIR/usr/share/icons/hicolor/256x256/apps"
+    rsvg-convert -w 256 -h 256 "$ROOT/$APP_ID.svg" -o "$APPDIR/$APP_ID.png"
+    cp "$APPDIR/$APP_ID.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/"
+fi
 
 # Lanceur ELF lie a GTK4/libadwaita (dependances embarquees par linuxdeploy)
 echo ">> Compilation du lanceur"
