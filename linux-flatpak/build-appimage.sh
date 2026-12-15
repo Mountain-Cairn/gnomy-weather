@@ -113,7 +113,8 @@ export PATH="$TOOLS:$PATH"
     --icon-file "$APPDIR/usr/share/icons/hicolor/scalable/apps/$APP_ID.svg" \
     --output appimage
 
-OUT=$(find "$ROOT" -maxdepth 1 -name "*x86_64.AppImage" | head -n 1)
+# linuxdeploy ecrit l'AppImage dans le repertoire courant d'invocation
+OUT=$(find . "$ROOT" -maxdepth 1 -name "*x86_64.AppImage" ! -name "linuxdeploy*" 2>/dev/null | head -n 1)
 if [ -z "$OUT" ]; then
     echo "!! AppImage introuvable apres linuxdeploy" >&2
     exit 1
