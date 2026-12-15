@@ -68,14 +68,28 @@ done
 # Schemas GSettings (defauts GTK)
 cp /usr/share/glib-2.0/schemas/*.gschema.xml "$APPDIR/usr/share/glib-2.0/schemas/" 2>/dev/null || true
 
+# Extras GTK traces par dlopen (non copies par linuxdeploy) : loaders
+# d'images, modules de saisie, theme d'icones symboliques Adwaita.
+for d in /usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0 /usr/lib64/gdk-pixbuf-2.0; do
+    if [ -d "$d" ]; then cp -a "$d" "$APPDIR/usr/lib/"; fi
+done
+for d in /usr/lib/x86_64-linux-gnu/gtk-4.0 /usr/lib64/gtk-4.0; do
+    if [ -d "$d" ]; then cp -a "$d" "$APPDIR/usr/lib/"; fi
+done
+if [ -d /usr/share/icons/Adwaita ]; then
+    mkdir -p "$APPDIR/usr/share/icons/Adwaita"
+    cp -a /usr/share/icons/Adwaita/scalable "$APPDIR/usr/share/icons/Adwaita/" 2>/dev/null || true
+    cp -a /usr/share/icons/Adwaita/index.theme "$APPDIR/usr/share/icons/Adwaita/" 2>/dev/null || true
+fi
+
 # linuxdeploy (+ plugin gtk) : copie les bibliotheques et produit l'AppImage
 if [ ! -x "$TOOLS/linuxdeploy-x86_64.AppImage" ]; then
     echo ">> Telechargement de linuxdeploy"
     wget -q -O "$TOOLS/linuxdeploy-x86_64.AppImage" \
         "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage"
-    wget -q -O "$TOOLS/linuxdeploy-plugin-gtk-x86_64.AppImage" \
-        "https://github.com/linuxdeploy/linuxdeploy-plugin-gtk/releases/download/continuous/linuxdeploy-plugin-gtk-x86_64.AppImage"
-    chmod +x "$TOOLS/linuxdeploy-x86_64.AppImage" "$TOOLS/linuxdeploy-plugin-gtk-x86_64.AppImage"
+    chmod +x "$TOOLS/linuxdeploy-x86_64.AppImage"
+    # NB : linuxdeploy-plugin-gtk n'a aucune release telechargeable ;
+    # les extras GTK sont copies manuellement plus haut dans ce script.
 fi
 
 echo ">> linuxdeploy : bibliotheques embarquees + AppImage"
@@ -87,7 +101,6 @@ export PATH="$TOOLS:$PATH"
     --executable "$APPDIR/usr/bin/python3" \
     --desktop-file "$APPDIR/usr/share/applications/$APP_ID.desktop" \
     --icon-file "$APPDIR/usr/share/icons/hicolor/scalable/apps/$APP_ID.svg" \
-    --plugin gtk \
     --output appimage
 
 OUT=$(find "$ROOT" -maxdepth 1 -name "*x86_64.AppImage" | head -n 1)
