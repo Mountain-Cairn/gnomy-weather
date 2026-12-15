@@ -335,6 +335,10 @@ class GnomyWindow:
         except (TypeError, ValueError):
             self.current_index = 0
         self.current_index = max(0, min(self.current_index, len(self.places) - 1))
+        # Premiere recherche : ecran d'accueil plein cadre, sidebar masquee.
+        # Les configurations existantes (deja des villes) sont considérées
+        # comme migrees : l'accueil ne se montre qu'une seule fois.
+        self._onboarded = bool(self.cfg.get("onboarded", "places" in self.cfg))
 
         builder = Gtk.Builder.new_from_file(str(find_resource("main_window.ui")))
         self.window: Adw.ApplicationWindow = builder.get_object("window")
@@ -361,6 +365,10 @@ class GnomyWindow:
         self.hourly_chart = builder.get_object("hourly_chart")
         self.content_stack = builder.get_object("content_stack")
         self._welcome_page = builder.get_object("welcome_page")
+        self.welcome_bg_area = builder.get_object("welcome_bg")
+        self.welcome_box = builder.get_object("welcome_box")
+        self._welcome_title = builder.get_object("welcome_title")
+        self.split_view = builder.get_object("split_view")
         # La page météo du GtkStack est l'overlay (fond + contenu), pas la GtkBox interne
         self._weather_page = builder.get_object("bg_overlay")
         self.welcome_entry = builder.get_object("welcome_entry")
@@ -388,6 +396,13 @@ class GnomyWindow:
         self._has_warning = False
         self.hourly_chart.set_draw_func(self._draw_hourly_chart, None)
         self.bg = AnimatedBackground(self.bg_area)
+        self.welcome_bg = AnimatedBackground(
+            self.welcome_bg_area,
+            on_luminance=lambda light: _set_on_light(self.welcome_box, light),
+        )
+        self._welcome_cycle_index = 0
+        GLib.timeout_add(4000, self._cycle_welcome_bg)
+        self.split_view.set_collapsed(not self._onboarded)
         self._show_welcome()
 
     @property
@@ -465,12 +480,29 @@ class GnomyWindow:
         self.btn_search.connect("clicked", lambda *_: self._open_search())
 
     # ---- Navigation accueil / météo ------------------------------------
+    def _update_header_title(self) -> None:
+        if not self._onboarded and self.content_stack.get_visible_child() is self._welcome_page:
+            self.city_label.set_text("Gnomy Weather")
+        else:
+            self.city_label.set_text(self.place.get("name") or "Ma position")
+
+    def _cycle_welcome_bg(self) -> bool:
+        """Première recherche : toutes les conditions en boucle, fondu doux."""
+        if (not self._onboarded
+                and self.content_stack.get_visible_child() is self._welcome_page):
+            keys = ["clear", "partly", "cloud", "fog", "rain", "snow", "storm", "night"]
+            self.welcome_bg.set_condition(keys[self._welcome_cycle_index % len(keys)])
+            self._welcome_cycle_index += 1
+        return True
+
     def _show_welcome(self) -> None:
         self.warning_banner.set_revealed(False)
         self.content_stack.set_visible_child(self._welcome_page)
+        self._update_header_title()
 
     def _show_weather(self) -> None:
         self.content_stack.set_visible_child(self._weather_page)
+        self._update_header_title()
         self.warning_banner.set_revealed(self._has_warning)
 
     def _open_search(self) -> None:
@@ -553,6 +585,10 @@ class GnomyWindow:
             self.places.append(normalized)
             self.current_index = len(self.places) - 1
             self._toast(f"Ville ajoutée : {normalized['name']}")
+        if not self._onboarded:
+            self._onboarded = True
+            self.cfg["onboarded"] = True
+            self.split_view.set_collapsed(False)
         self._persist_places()
         self._render_city_list()
         self._show_weather()
@@ -644,7 +680,9 @@ class GnomyWindow:
             (self.city_list, ["navigation-sidebar"]),
             (self.suggestion_list, ["boxed-list"]),
             (self.temp_value, ["title-1", "temperature-value"]),
-            (self._welcome_hint, ["dim-label"]),
+            (self._welcome_hint, ["welcome-hint"]),
+            (self._welcome_title, ["welcome-title"]),
+            (self.welcome_entry, ["welcome-search"]),
         ]
         for widget, classes in mapping:
             if widget is not None:
@@ -712,7 +750,7 @@ class GnomyWindow:
         daily = data.get("daily") or {}
         hourly = data.get("hourly") or {}
 
-        self.city_label.set_text(self.place.get("name") or "Ma position")
+        self._update_header_title()
 
         code = current.get("weather_code", 3)
         is_day = bool(current.get("is_day", 1))

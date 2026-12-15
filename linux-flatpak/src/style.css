@@ -28,6 +28,38 @@ preferencespage viewport {
   font-weight: 800;
 }
 
+/* ---- Écran d'accueil (première recherche, sur le fond animé) ---- */
+.welcome-title {
+  color: #ffffff;
+  font-size: 40pt;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+.welcome-search {
+  border-radius: 28px;
+  padding: 12px 18px;
+  font-size: 13pt;
+  background: rgba(255, 255, 255, 0.94);
+  color: #17233c;
+  box-shadow: 0 10px 30px rgba(10, 20, 40, 0.35);
+}
+.welcome-hint {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 10pt;
+}
+.on-light-bg .welcome-title {
+  color: #16233c;
+}
+.on-light-bg .welcome-hint {
+  color: rgba(22, 35, 60, 0.72);
+}
+
+/* Icône météo des mini-cartes de la sidebar : lisible sur fond clair comme sombre */
+.city-card-icon {
+  color: #ffffff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
 .hour-time {
   font-weight: 700;
 }

@@ -7,7 +7,8 @@
   - sidebar toujours ouverte (AdwNavigationSplitView non repliable) type
     Reglages GNOME : recherche a gauche, "Gnomy" centre, menu a droite,
     lignes de lieux en navigation-sidebar
-  - accueil en AdwStatusPage, meteo en AdwPreferencesPage / groupes /
+  - accueil plein cadre anime (cycle des conditions) + meteo en
+    AdwPreferencesPage / groupes /
     AdwActionRow, banniere AdwBanner, icones symboliques du theme
   - aucun fond degrade plein cadre, aucune classe CSS dans ce fichier
     (quelques classes utilitaires Adwaita sont posees en Python)
@@ -101,17 +102,31 @@
                     <property name="hexpand">true</property>
                     <property name="vexpand">true</property>
 
-                    <!-- ===== Accueil : AdwStatusPage + recherche ===== -->
+                    <!-- ===== Accueil (premiere recherche) : fond anime + Gnomy + recherche ===== -->
                     <child>
-                      <object class="AdwStatusPage" id="welcome_page">
-                        <property name="icon-name">weather-few-clouds-symbolic</property>
-                        <property name="title">Gnomy Weather</property>
-                        <property name="description">La météo, partout.</property>
+                      <object class="GtkOverlay" id="welcome_page">
                         <child>
-                          <object class="GtkBox">
+                          <object class="GtkDrawingArea" id="welcome_bg">
+                            <property name="hexpand">true</property>
+                            <property name="vexpand">true</property>
+                            <property name="halign">fill</property>
+                            <property name="valign">fill</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox" id="welcome_box">
                             <property name="orientation">vertical</property>
-                            <property name="spacing">12</property>
+                            <property name="spacing">16</property>
                             <property name="halign">center</property>
+                            <property name="valign">center</property>
+                            <property name="margin-bottom">140</property>
+                            <child>
+                              <object class="GtkLabel" id="welcome_title">
+                                <property name="label">Gnomy</property>
+                                <property name="xalign">0.5</property>
+                                <property name="justify">center</property>
+                              </object>
+                            </child>
                             <child>
                               <object class="GtkSearchEntry" id="welcome_entry">
                                 <property name="placeholder-text">Rechercher une ville…</property>
@@ -250,6 +265,7 @@
                                         </child>
                                         <child>
                                           <object class="GtkScrolledWindow" id="hourly_scroller">
+                                            <property name="propagate-natural-width">true</property>
                                             <property name="propagate-natural-height">true</property>
                                             <property name="hscrollbar-policy">automatic</property>
                                             <property name="vscrollbar-policy">never</property>
@@ -301,6 +317,7 @@
                                         </child>
                                         <child>
                                           <object class="GtkScrolledWindow" id="daily_scroller">
+                                            <property name="propagate-natural-width">true</property>
                                             <property name="propagate-natural-height">true</property>
                                             <property name="hscrollbar-policy">automatic</property>
                                             <property name="vscrollbar-policy">never</property>
