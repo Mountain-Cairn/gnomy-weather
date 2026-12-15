@@ -1,0 +1,101 @@
+#!/bin/sh
+# Construction de l'AppImage Gnomy Weather (x86_64) avec linuxdeploy.
+#
+# Prerequis (Ubuntu/Debian) :
+#   sudo apt-get install -y gcc pkg-config libgtk-4-dev libadwaita-1-dev \
+#       python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 librsvg2-bin wget
+#
+# Produit : dist/org.gnomyweather.GnomyWeather-x86_64.AppImage (+ .sha256)
+# Le telechargement de linuxdeploy est fait automatiquement dans .tools/.
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SRC="$ROOT/src"
+APPDIR="$ROOT/AppImageBuild/AppDir"
+DIST="$ROOT/dist"
+TOOLS="$ROOT/.tools"
+APP_ID="org.gnomyweather.GnomyWeather"
+
+echo ">> Preparation de l'AppDir : $APPDIR"
+rm -rf "$APPDIR"
+mkdir -p "$APPDIR/usr/bin" \
+         "$APPDIR/usr/lib/gnomy-weather" \
+         "$APPDIR/usr/lib/girepository-1.0" \
+         "$APPDIR/usr/share/applications" \
+         "$APPDIR/usr/share/metainfo" \
+         "$APPDIR/usr/share/icons/hicolor/scalable/apps" \
+         "$APPDIR/usr/share/glib-2.0/schemas" \
+         "$DIST" "$TOOLS"
+
+# Application (le script Python retrouve ses ressources a cote de lui)
+cp "$SRC/gnomy-weather.py" "$SRC/weather.py" "$SRC/main_window.ui" "$SRC/style.css" \
+   "$APPDIR/usr/lib/gnomy-weather/"
+
+# Fichiers d'integration bureau
+cp "$ROOT/$APP_ID.desktop" "$APPDIR/usr/share/applications/"
+cp "$ROOT/$APP_ID.metainfo.xml" "$APPDIR/usr/share/metainfo/"
+cp "$ROOT/$APP_ID.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/"
+
+# Lanceur ELF lie a GTK4/libadwaita (dependances embarquees par linuxdeploy)
+echo ">> Compilation du lanceur"
+cc -O2 -o "$APPDIR/usr/bin/gnomy-weather" "$ROOT/appimage/launcher.c" \
+   $(pkg-config --cflags --libs gtk4 libadwaita-1)
+
+# Interpreteur Python + bibliotheque standard + PyGObject embarques
+echo ">> Embarquement de Python $(python3 --version 2>&1 | awk '{print $2}')"
+PYVER=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+STDLIB=$(python3 -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')
+PLATLIB=$(python3 -c 'import sysconfig; print(sysconfig.get_path("platlib"))')
+cp -L "$(command -v python3)" "$APPDIR/usr/bin/python3"
+cp -a "$STDLIB" "$APPDIR/usr/lib/python$PYVER"
+find "$APPDIR/usr/lib/python$PYVER" -name "__pycache__" -type d -prune -exec rm -rf {} +
+mkdir -p "$APPDIR/usr/lib/python$PYVER/site-packages"
+for pkg in gi cairo; do
+    if [ -d "$PLATLIB/$pkg" ]; then
+        cp -a "$PLATLIB/$pkg" "$APPDIR/usr/lib/python$PYVER/site-packages/"
+    fi
+done
+
+# Typelibs GObject-Introspection necessaires a Gtk/Adw
+for lib in Gtk-4.0 Adw-1 Gdk-4.0 Gio-2.0 GLib-2.0 GObject-2.0 Pango-1.0 \
+           PangoCairo-1.0 Harfbuzz-0.0 CairoGObject-1.0; do
+    f=$(find /usr/lib /usr/lib64 -name "$lib.typelib" 2>/dev/null | head -n 1 || true)
+    if [ -n "$f" ]; then
+        cp "$f" "$APPDIR/usr/lib/girepository-1.0/"
+    fi
+done
+
+# Schemas GSettings (defauts GTK)
+cp /usr/share/glib-2.0/schemas/*.gschema.xml "$APPDIR/usr/share/glib-2.0/schemas/" 2>/dev/null || true
+
+# linuxdeploy (+ plugin gtk) : copie les bibliotheques et produit l'AppImage
+if [ ! -x "$TOOLS/linuxdeploy-x86_64.AppImage" ]; then
+    echo ">> Telechargement de linuxdeploy"
+    wget -q -O "$TOOLS/linuxdeploy-x86_64.AppImage" \
+        "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage"
+    wget -q -O "$TOOLS/linuxdeploy-plugin-gtk-x86_64.AppImage" \
+        "https://github.com/linuxdeploy/linuxdeploy-plugin-gtk/releases/download/continuous/linuxdeploy-plugin-gtk-x86_64.AppImage"
+    chmod +x "$TOOLS/linuxdeploy-x86_64.AppImage" "$TOOLS/linuxdeploy-plugin-gtk-x86_64.AppImage"
+fi
+
+echo ">> linuxdeploy : bibliotheques embarquees + AppImage"
+export APPIMAGE_EXTRACT_AND_RUN=1
+export PATH="$TOOLS:$PATH"
+"$TOOLS/linuxdeploy-x86_64.AppImage" \
+    --appdir "$APPDIR" \
+    --executable "$APPDIR/usr/bin/gnomy-weather" \
+    --executable "$APPDIR/usr/bin/python3" \
+    --desktop-file "$APPDIR/usr/share/applications/$APP_ID.desktop" \
+    --icon-file "$APPDIR/usr/share/icons/hicolor/scalable/apps/$APP_ID.svg" \
+    --plugin gtk \
+    --output appimage
+
+OUT=$(find "$ROOT" -maxdepth 1 -name "*x86_64.AppImage" | head -n 1)
+if [ -z "$OUT" ]; then
+    echo "!! AppImage introuvable apres linuxdeploy" >&2
+    exit 1
+fi
+mv "$OUT" "$DIST/$APP_ID-x86_64.AppImage"
+(cd "$DIST" && sha256sum "$APP_ID-x86_64.AppImage" > "$APP_ID-x86_64.AppImage.sha256")
+echo ">> Produit : $DIST/$APP_ID-x86_64.AppImage"
+echo ">> Installation : chmod +x $DIST/$APP_ID-x86_64.AppImage && lancement direct"

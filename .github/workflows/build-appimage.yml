@@ -1,0 +1,96 @@
+name: Build AppImage (Linux)
+
+# Construction de l'AppImage x86_64 de Gnomy Weather (en complement du Flatpak).
+# - push/PR touchant linux-flatpak/ : build + artefact téléchargeable
+# - tag v* (ex. v1.2.0)              : idem + .AppImage joint a la release GitHub
+#                                      (la meme release que le workflow Flatpak)
+# - déclenchement manuel             : onglet Actions > "Build AppImage (Linux)"
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+    paths:
+      - "linux-flatpak/**"
+      - ".github/workflows/build-appimage.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "linux-flatpak/**"
+      - ".github/workflows/build-appimage.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-appimage-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_ID: org.gnomyweather.GnomyWeather
+
+jobs:
+  build:
+    name: Build AppImage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Installer les dépendances (GTK4, libadwaita, Python/GI)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            gcc pkg-config wget file \
+            libgtk-4-dev libadwaita-1-dev \
+            python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 \
+            librsvg2-bin
+
+      - name: Builder l'AppImage (linuxdeploy)
+        run: |
+          set -euo pipefail
+          chmod +x linux-flatpak/build-appimage.sh
+          ./linux-flatpak/build-appimage.sh
+          ls -lh linux-flatpak/dist/
+
+      - name: Upload de l'artefact AppImage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: GnomyWeather-AppImage-${{ github.ref_name }}
+          path: |
+            linux-flatpak/dist/${{ env.APP_ID }}-x86_64.AppImage
+            linux-flatpak/dist/${{ env.APP_ID }}-x86_64.AppImage.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Joindre l'AppImage à la release (tag)
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Télécharger l'artefact AppImage
+        uses: actions/download-artifact@v7
+        with:
+          name: GnomyWeather-AppImage-${{ github.ref_name }}
+          path: dist
+
+      - name: Joindre l'AppImage à la release GitHub du tag
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            dist/${{ env.APP_ID }}-x86_64.AppImage
+            dist/${{ env.APP_ID }}-x86_64.AppImage.sha256
+          draft: false
+          prerelease: false

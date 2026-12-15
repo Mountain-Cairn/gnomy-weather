@@ -1,0 +1,5 @@
+AppImageBuild/
+dist/
+.tools/
+*.AppImage
+*.AppImage.sha256

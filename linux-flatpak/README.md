@@ -54,6 +54,23 @@ flatpak-builder --user --install --force-clean build-dir org.gnomyweather.GnomyW
 flatpak run org.gnomyweather.GnomyWeather
 ```
 
+## Construire l'AppImage (alternative portable)
+
+Prérequis (Ubuntu/Debian) : `gcc`, `pkg-config`, `libgtk-4-dev`,
+`libadwaita-1-dev`, `python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1`.
+
+```sh
+./build-appimage.sh   # produit dist/org.gnomyweather.GnomyWeather-x86_64.AppImage
+chmod +x dist/org.gnomyweather.GnomyWeather-x86_64.AppImage
+./dist/org.gnomyweather.GnomyWeather-x86_64.AppImage
+```
+
+L'AppImage embarque l'application, Python + PyGObject, les typelibs
+GTK4/libadwaita et les bibliothèques copiées par linuxdeploy
+(plugin gtk). Elle est aussi construite automatiquement par GitHub
+Actions (`.github/workflows/build-appimage.yml`) et jointe aux
+releases GitHub, aux côtés du Flatpak.
+
 ## Lancer sans Flatpak (dev)
 
 Sur une distribution avec PyGObject/GTK4 (ex. Fedora, Arch, Ubuntu 24.04+) :
