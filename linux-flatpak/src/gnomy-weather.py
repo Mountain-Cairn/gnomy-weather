@@ -172,7 +172,7 @@ class GnomyWindow:
         self._welcome_page = builder.get_object("welcome_page")
         self.welcome_bg_area = builder.get_object("welcome_bg")
         self.welcome_box = builder.get_object("welcome_box")
-        self._welcome_title = builder.get_object("welcome_title")
+        self.welcome_logo = builder.get_object("welcome_logo")
         self.split_view = builder.get_object("split_view")
         # La page météo du GtkStack est la GtkBox weather_page (fond au niveau page)
         self._weather_page = builder.get_object("weather_page")
@@ -193,6 +193,13 @@ class GnomyWindow:
         self._setup_buttons()
         self._setup_menu()
         self.welcome_entry.connect("search-changed", self._on_welcome_search_changed)
+        # Logo animé sur l'écran d'accueil
+        logo_path = find_resource("org.gnomyweather.GnomyWeather-logo.svg")
+        if logo_path:
+            self.welcome_logo.set_from_file(str(logo_path))
+        else:
+            self.welcome_logo.set_from_icon_name("weather-few-clouds-symbolic")
+            self.welcome_logo.set_pixel_size(64)
         self._search_source = None
         self._suggestion_places: list[dict] = []
 
@@ -466,6 +473,7 @@ class GnomyWindow:
             area = Gtk.DrawingArea()
             area.set_hexpand(True)
             area.set_valign(Gtk.Align.FILL)
+            area.set_size_request(60, 40)  # Taille minimale pour le fond animé
             content = Gtk.Box(
                 orientation=Gtk.Orientation.HORIZONTAL, spacing=12,
                 margin_start=12, margin_end=8, margin_top=10, margin_bottom=10,
@@ -552,7 +560,7 @@ class GnomyWindow:
             (self.hero_updated, ["hero-updated"]),
             (self.hero_icon, ["hero-icon"]),
             (self._welcome_hint, ["welcome-hint"]),
-            (self._welcome_title, ["welcome-title"]),
+            (self.welcome_logo, ["welcome-logo"]),
             (self.welcome_entry, ["welcome-search"]),
         ]
         for widget, classes in mapping:

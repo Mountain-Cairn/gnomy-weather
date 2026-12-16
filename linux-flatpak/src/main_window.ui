@@ -137,10 +137,9 @@
                               <property name="valign">center</property>
                               <property name="margin-bottom">140</property>
                               <child>
-                                <object class="GtkLabel" id="welcome_title">
-                                  <property name="label">Gnomy</property>
-                                  <property name="xalign">0.5</property>
-                                  <property name="justify">center</property>
+                                <object class="GtkImage" id="welcome_logo">
+                                  <property name="halign">center</property>
+                                  <property name="valign">center</property>
                                 </object>
                               </child>
                               <child>

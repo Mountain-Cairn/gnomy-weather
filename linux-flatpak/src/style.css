@@ -49,6 +49,7 @@ preferencespage viewport {
   overflow: hidden;
   padding: 0;
   margin: 3px 6px;
+  background: transparent;
 }
 .city-row:selected {
   outline: 2px solid @accent_bg_color;
@@ -56,6 +57,7 @@ preferencespage viewport {
 }
 .city-row-content {
   color: #ffffff;
+  background: transparent;
 }
 .city-row-content label {
   color: #ffffff;
@@ -85,6 +87,21 @@ preferencespage viewport {
 .city-row-content.on-light-bg .city-card-icon {
   color: #16233c;
   filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.45));
+}
+
+/* Barre supérieure transparente sur le fond animé */
+.content-header {
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  box-shadow: none;
+  color: #ffffff;
+}
+.content-header .title {
+  color: #ffffff;
+}
+.on-light-bg .content-header,
+.on-light-bg .content-header .title {
+  color: #16233c;
 }
 
 .temperature-value {
