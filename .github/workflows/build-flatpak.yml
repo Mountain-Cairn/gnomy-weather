@@ -52,9 +52,10 @@ jobs:
           import re, pathlib, xml.etree.ElementTree as ET
 
           for f in ("linux-flatpak/src/main_window.ui",
-                    "linux-flatpak/org.gnomyweather.GnomyWeather.metainfo.xml",
-                    "linux-flatpak/org.gnomyweather.GnomyWeather.png"):
+                    "linux-flatpak/org.gnomyweather.GnomyWeather.metainfo.xml"):
               ET.parse(f)
+          # Vérifier que le fichier d'icône existe
+          assert pathlib.Path("linux-flatpak/org.gnomyweather.GnomyWeather.png").exists(), "Icône PNG manquante"
 
           ui = pathlib.Path("linux-flatpak/src/main_window.ui").read_text()
           py = pathlib.Path("linux-flatpak/src/gnomy-weather.py").read_text()
