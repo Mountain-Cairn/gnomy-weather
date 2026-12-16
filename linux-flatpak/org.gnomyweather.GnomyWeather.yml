@@ -9,7 +9,7 @@
 # Voir README.md pour le détail.
 app-id: org.gnomyweather.GnomyWeather
 runtime: org.gnome.Platform
-runtime-version: '48'
+runtime-version: '47'
 sdk: org.gnome.Sdk
 command: gnomy-weather
 finish-args:
