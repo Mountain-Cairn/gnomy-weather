@@ -194,12 +194,7 @@ class GnomyWindow:
         self._setup_menu()
         self.welcome_entry.connect("search-changed", self._on_welcome_search_changed)
         # Logo animé sur l'écran d'accueil
-        logo_path = find_resource("org.gnomyweather.GnomyWeather-logo.svg")
-        if logo_path:
-            self.welcome_logo.set_from_file(str(logo_path))
-        else:
-            self.welcome_logo.set_from_icon_name("weather-few-clouds-symbolic")
-            self.welcome_logo.set_pixel_size(64)
+        self._load_welcome_logo()
         self._search_source = None
         self._suggestion_places: list[dict] = []
 
@@ -579,6 +574,21 @@ class GnomyWindow:
 
         manager.connect("notify::dark", apply_dark)
         apply_dark()
+
+    def _load_welcome_logo(self) -> None:
+        """Charge le logo SVG de l'application pour l'écran d'accueil."""
+        import pathlib as _pl
+        logo_candidates = [
+            Path(__file__).resolve().parent / "icons" / "org.gnomyweather.GnomyWeather-logo.svg",
+            Path(__file__).resolve().parent.parent / "src" / "icons" / "org.gnomyweather.GnomyWeather-logo.svg",
+        ]
+        for p in logo_candidates:
+            if p.exists():
+                self.welcome_logo.set_from_file(str(p))
+                return
+        # Fallback si l'icône SVG n'est pas trouvée
+        self.welcome_logo.set_from_icon_name("weather-few-clouds-symbolic")
+        self.welcome_logo.set_pixel_size(64)
 
     def _remove_city(self, index: int) -> None:
         if len(self.places) <= 1:
