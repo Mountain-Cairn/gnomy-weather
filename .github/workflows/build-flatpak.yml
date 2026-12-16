@@ -53,7 +53,7 @@ jobs:
 
           for f in ("linux-flatpak/src/main_window.ui",
                     "linux-flatpak/org.gnomyweather.GnomyWeather.metainfo.xml",
-                    "linux-flatpak/org.gnomyweather.GnomyWeather.svg"):
+                    "linux-flatpak/org.gnomyweather.GnomyWeather.png"):
               ET.parse(f)
 
           ui = pathlib.Path("linux-flatpak/src/main_window.ui").read_text()
