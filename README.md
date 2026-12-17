@@ -5,10 +5,16 @@
 
 
 
-
 <h1 align="center">Gnomy Weather</h1>
 
 <br />
+
+<div align="center">
+<br />
+<img width="600" height="315" alt="GNOMY" src="https://github.com/user-attachments/assets/e3d9b90d-d66c-49a0-9e5f-21430c788d36" />
+
+</div>
+
 
 <div align="center">
   <img alt="API 21+" src="https://img.shields.io/badge/Api%2021+-50f270?logo=android&logoColor=black&style=for-the-badge" />
