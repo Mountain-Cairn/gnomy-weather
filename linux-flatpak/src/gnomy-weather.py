@@ -324,6 +324,9 @@ class GnomyWindow:
         self.btn_search.connect("clicked", lambda *_: self._open_search())
         self.btn_retry.connect(
             "clicked", lambda *_: (self._show_weather(), self.refresh()))
+        self.btn_menu.connect(
+            "clicked", lambda *_: self.split_view.set_collapsed(
+                not self.split_view.get_collapsed()))
         for btn, label in ((self.btn_refresh, "Actualiser"),
                            (self.btn_search, "Rechercher une ville"),
                            (self.btn_menu, "Menu")):
@@ -540,6 +543,7 @@ class GnomyWindow:
         self._show_weather()
         self.data = None
         self.refresh()
+        self.split_view.set_collapsed(False)
 
     def _apply_css_classes(self) -> None:
         """Classes CSS posées en Python (aucune dans le fichier .ui)."""

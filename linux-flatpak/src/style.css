@@ -20,7 +20,7 @@ preferencespage viewport {
 
 /* Barre du haut transparente, par-dessus le fond animé */
 .content-header {
-  background: transparent;
+  background: transparent !important;
   border: none;
   box-shadow: none;
   color: #ffffff;
@@ -122,21 +122,19 @@ preferencespage viewport {
   color: #16233c;
 }
 
-/* Barre supérieure transparente sur le fond animé */
-.content-header {
-  background: rgba(255, 255, 255, 0.15);
-  border: none;
-  box-shadow: none;
+/* Logo de l'application sur l'écran d'accueil */
+.welcome-logo {
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: -2px;
   color: #ffffff;
-}
-.content-header .title {
-  color: #ffffff;
-}
-.on-light-bg .content-header,
-.on-light-bg .content-header .title {
-  color: #16233c;
 }
 
+.welcome-logo .welcome-logo-text {
+  color: #ffffff;
+}
+
+/* Température */
 .temperature-value {
   font-weight: 800;
 }

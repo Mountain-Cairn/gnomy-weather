@@ -3,7 +3,6 @@
   Gnomy Weather — interface libadwaita idiomatique (GTK4 natif).
 
   Principes (contrairement a une maquette Material importee) :
-  - en-tetes Adwaita standards, boutons systeme inclus, aucun style maison
   - sidebar toujours ouverte (AdwNavigationSplitView non repliable) type
     Reglages GNOME : recherche a gauche, "Gnomy" centre, menu a droite,
     lignes de lieux en navigation-sidebar
@@ -25,7 +24,7 @@
 
     <child>
       <object class="AdwNavigationSplitView" id="split_view">
-        <property name="collapsed">false</property>
+        <property name="collapsed">true</property>
         <property name="sidebar-width-fraction">0.30</property>
         <property name="min-sidebar-width">260</property>
         <property name="max-sidebar-width">340</property>
@@ -38,12 +37,6 @@
               <object class="AdwToolbarView">
                 <child type="top">
                   <object class="AdwHeaderBar">
-                    <child type="start">
-                      <object class="GtkButton" id="btn_search_sidebar">
-                        <property name="icon-name">system-search-symbolic</property>
-                        <property name="tooltip-text">Rechercher et ajouter une ville</property>
-                      </object>
-                    </child>
                     <property name="title-widget">
                       <object class="GtkLabel" id="sidebar_title">
                         <property name="label">Gnomy</property>
@@ -51,7 +44,7 @@
                       </object>
                     </property>
                     <child type="end">
-                      <object class="GtkMenuButton" id="btn_menu">
+                      <object class="GtkMenuButton" id="btn_menu_sidebar">
                         <property name="icon-name">open-menu-symbolic</property>
                         <property name="tooltip-text">Menu</property>
                       </object>
@@ -94,26 +87,32 @@
                     <property name="hexpand">true</property>
                     <property name="vexpand">true</property>
                     <child>
-                    <object class="AdwHeaderBar" id="content_header">
-                      <property name="title-widget">
-                        <object class="GtkLabel" id="city_label">
-                          <property name="label">Gnomy Weather</property>
-                          <property name="ellipsize">end</property>
-                        </object>
-                      </property>
-                      <child type="end">
-                        <object class="GtkButton" id="btn_refresh">
-                          <property name="icon-name">view-refresh-symbolic</property>
-                          <property name="tooltip-text">Actualiser</property>
-                        </object>
-                      </child>
-                      <child type="end">
-                        <object class="GtkButton" id="btn_close">
-                          <property name="icon-name">window-close-symbolic</property>
-                          <property name="tooltip-text">Fermer la fenêtre</property>
-                        </object>
-                      </child>
-                    </object>
+                      <object class="AdwHeaderBar" id="content_header">
+                        <property name="title-widget">
+                          <object class="GtkLabel" id="city_label">
+                            <property name="label">Gnomy Weather</property>
+                            <property name="ellipsize">end</property>
+                          </object>
+                        </property>
+                        <child type="start">
+                          <object class="GtkButton" id="btn_menu">
+                            <property name="icon-name">open-menu-symbolic</property>
+                            <property name="tooltip-text">Menu</property>
+                          </object>
+                        </child>
+                        <child type="end">
+                          <object class="GtkButton" id="btn_refresh">
+                            <property name="icon-name">view-refresh-symbolic</property>
+                            <property name="tooltip-text">Actualiser</property>
+                          </object>
+                        </child>
+                        <child type="end">
+                          <object class="GtkButton" id="btn_close">
+                            <property name="icon-name">window-close-symbolic</property>
+                            <property name="tooltip-text">Fermer la fenêtre</property>
+                          </object>
+                        </child>
+                      </object>
                     </child>
                     <child>
                       <object class="GtkStack" id="content_stack">
@@ -122,7 +121,7 @@
                         <child>
                         <object class="GtkOverlay" id="welcome_page">
                           <child>
-                            <object class="GtkDrawingArea" id="welcome_bg">
+                            <object class="GtkDrawingArea" id="bg_area">
                               <property name="hexpand">true</property>
                               <property name="vexpand">true</property>
                               <property name="halign">fill</property>
@@ -173,7 +172,6 @@
                             </object>
                           </child>
                         </object>
-                        </child>
                         <child>
                         <object class="GtkBox" id="weather_page">
                           <property name="orientation">vertical</property>
@@ -190,7 +188,7 @@
                           <child>
                             <object class="GtkBox" id="hero_box">
                               <property name="orientation">vertical</property>
-                              <property name="spacing">4</property>
+                              <property name="spacing">10</property>
                               <property name="margin-start">24</property>
                               <property name="margin-end">24</property>
                               <property name="margin-top">20</property>
@@ -268,7 +266,7 @@
                                           </child>
                                           <child>
                                             <object class="GtkScrolledWindow" id="hourly_scroller">
-                                              <property name="propagate-natural-width">true</property>
+                                              <property name="propagate-natural-height">true</property>
                                               <property name="propagate-natural-height">true</property>
                                               <property name="hscrollbar-policy">automatic</property>
                                               <property name="vscrollbar-policy">never</property>
@@ -296,44 +294,44 @@
                                     </object>
                                   </child>
                                 </object>
-                              </child>
 
-                              <!-- Prévisions quotidiennes -->
-                              <child>
-                                <object class="AdwPreferencesGroup">
-                                  <property name="title">Prévisions quotidiennes</property>
-                                  <child>
-                                    <object class="GtkListBoxRow">
-                                      <child>
-                                        <object class="GtkBox">
-                                          <property name="orientation">vertical</property>
-                                          <property name="spacing">10</property>
-                                          <property name="margin-start">12</property>
-                                          <property name="margin-end">12</property>
-                                          <property name="margin-top">12</property>
-                                          <property name="margin-bottom">12</property>
-                                          <child>
-                                            <object class="GtkBox" id="daily_chips">
-                                              <property name="orientation">horizontal</property>
-                                              <property name="spacing">6</property>
-                                            </object>
-                                          </child>
-                                          <child>
-                                            <object class="GtkScrolledWindow" id="daily_scroller">
-                                              <property name="propagate-natural-width">true</property>
-                                              <property name="propagate-natural-height">true</property>
-                                              <property name="hscrollbar-policy">automatic</property>
-                                              <property name="vscrollbar-policy">never</property>
-                                              <child>
-                                                <object class="GtkBox" id="daily_box">
-                                                  <property name="orientation">horizontal</property>
-                                                  <property name="spacing">12</property>
-                                                </object>
-                                              </child>
-                                            </object>
-                                          </child>
-                                        </object>
-                                      </child>
+                                <!-- Prévisions quotidiennes -->
+                                <child>
+                                  <object class="AdwPreferencesGroup">
+                                    <property name="title">Prévisions quotidiennes</property>
+                                    <child>
+                                      <object class="GtkListBoxRow">
+                                        <child>
+                                          <object class="GtkBox">
+                                            <property name="orientation">vertical</property>
+                                            <property name="spacing">10</property>
+                                            <property name="margin-start">12</property>
+                                            <property name="margin-end">12</property>
+                                            <property name="margin-top">12</property>
+                                            <property name="margin-bottom">12</property>
+                                            <child>
+                                              <object class="GtkBox" id="daily_chips">
+                                                <property name="orientation">horizontal</property>
+                                                <property name="spacing">6</property>
+                                              </object>
+                                            </child>
+                                            <child>
+                                              <object class="GtkScrolledWindow" id="daily_scroller">
+                                                <property name="propagate-natural-height">true</property>
+                                                <property name="propagate-natural-height">true</property>
+                                                <property name="hscrollbar-policy">automatic</property>
+                                                <property name="vscrollbar-policy">never</property>
+                                                <child>
+                                                  <object class="GtkBox" id="daily_box">
+                                                    <property name="orientation">horizontal</property>
+                                                    <property name="spacing">12</property>
+                                                  </object>
+                                                </child>
+                                              </object>
+                                            </child>
+                                          </object>
+                                        </child>
+                                      </object>
                                     </object>
                                   </child>
                                 </object>
@@ -374,6 +372,7 @@
                                                   <property name="xalign">0</property>
                                                 </object>
                                               </child>
+                                            </object>
                                             <layout>
                                               <property name="column">0</property>
                                               <property name="row">0</property>
@@ -516,34 +515,17 @@
                                   </child>
                                 </object>
                               </child>
-  </object>
-  </child>
-  </object>
-  </child>
-  </object>
-                        </child>
-                        <child>
-                          <object class="AdwStatusPage" id="error_page">
-                          <property name="icon-name">network-wired-symbolic</property>
-                          <property name="title">Données indisponibles</property>
-                          <property name="description">Vérifiez votre connexion réseau, puis réessayez.</property>
-                          <child>
-                            <object class="GtkButton" id="btn_retry">
-                              <property name="label">Réessayer</property>
-                              <property name="halign">center</property>
                             </object>
-                          </child>
-                        </object>
                         </child>
                       </object>
                     </child>
                   </object>
                 </child>
               </object>
-</child>
-</object>
-</child>
-</object>
-</child>
-</object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
 </interface>
