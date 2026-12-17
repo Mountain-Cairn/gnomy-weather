@@ -577,9 +577,9 @@ class GnomyWindow:
 
     def _load_welcome_logo(self) -> None:
         """Charge le logo SVG de l'application pour l'écran d'accueil."""
-        import pathlib as _pl
+        from pathlib import Path as _Path
         logo_candidates = [
-            Path(__file__).resolve().parent / "icons" / "org.gnomyweather.GnomyWeather-logo.svg",
+            _Path(__file__).resolve().parent / "icons" / "org.gnomyweather.GnomyWeather-logo.svg",
             Path(__file__).resolve().parent.parent / "src" / "icons" / "org.gnomyweather.GnomyWeather-logo.svg",
         ]
         for p in logo_candidates:
