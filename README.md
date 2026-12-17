@@ -1,9 +1,12 @@
 <div align="center">
 <br />
-<img src="app/src/res_breezy/mipmap-xxxhdpi/ic_launcher_round.webp" alt="Logo" />
+<img width="1254" height="1254" alt="Gnomy Weather" src="https://github.com/user-attachments/assets/7a0d426d-161f-4964-9160-6dc807ac428d"alt="logo" />
 </div>
 
-<h1 align="center">Breezy Weather</h1>
+
+
+
+<h1 align="center">Gnomy Weather</h1>
 
 <br />
 
