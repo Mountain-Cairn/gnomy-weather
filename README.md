@@ -1,6 +1,6 @@
 <div align="center">
 <br />
-<img width="1254" height="1254" alt="Gnomy Weather" src="https://github.com/user-attachments/assets/7a0d426d-161f-4964-9160-6dc807ac428d" />
+<img width="1199" height="1199" alt="2bf3f50c-e833-4d9e-aadb-cc12b489b071" src="https://github.com/user-attachments/assets/dc3a2fc6-d356-41f2-9c83-4d446d10f9c8" />
 </div>
 
 
