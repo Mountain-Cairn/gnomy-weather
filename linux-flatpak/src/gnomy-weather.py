@@ -341,7 +341,7 @@ class GnomyWindow:
     # ---- Navigation accueil / météo ------------------------------------
     def _update_header_title(self) -> None:
         if not self._onboarded and self.content_stack.get_visible_child() is self._welcome_page:
-            self.city_label.set_text("Gnomy Weather")
+            self.city_label.set_text("GNOMY")
         else:
             self.city_label.set_text(self.place.get("name") or "Ma position")
 
@@ -358,7 +358,9 @@ class GnomyWindow:
         self.warning_banner.set_revealed(False)
         self.sidebar_page.set_visible(False)
         self.split_view.set_show_content(True)
-        self.split_view.set_collapsed(True)
+        self.split_view.set_collapsed(False)
+        self.btn_refresh.set_visible(False)
+        self.btn_close.set_visible(False)
         self.content_stack.set_visible_child(self._welcome_page)
         self._update_header_title()
 
@@ -366,6 +368,8 @@ class GnomyWindow:
         self.sidebar_page.set_visible(True)
         self.split_view.set_show_content(False)
         self.split_view.set_collapsed(False)
+        self.btn_refresh.set_visible(True)
+        self.btn_close.set_visible(True)
         self.content_stack.set_visible_child(self._weather_page)
         self._update_header_title()
         self.warning_banner.set_revealed(self._has_warning)
@@ -559,9 +563,11 @@ class GnomyWindow:
         """Classes CSS posées en Python (aucune dans le fichier .ui)."""
         mapping = [
             (self.city_label, ["title"]),
-            (self._content_header, ["content-header"]),
+            (self._content_header, ["content-header", "flat"]),
             (self._sidebar_title, ["title"]),
             (self.city_list, ["navigation-sidebar"]),
+            (self.content_stack, ["transparent-background"]),
+            (self._welcome_page, ["transparent-background"]),
             (self.suggestion_list, ["boxed-list"]),
             (self.hero_temp, ["hero-temp"]),
             (self.hero_condition, ["hero-condition"]),

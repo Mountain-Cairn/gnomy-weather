@@ -173,7 +173,7 @@ class AnimatedBackground:
         cx, cy = width * 0.78, height * 0.16
         radius = min(width, height) * 0.55 * (1 + 0.03 * math.sin(t * 0.8))
         glow = cairo.RadialGradient(cx, cy, 10, cx, cy, radius)
-        glow.add_color_stop_rgba(0.0, 1.0, 0.85, 0.45)
+        glow.add_color_stop_rgba(0.0, 1.0, 0.85, 0.45, 1.0)
         glow.add_color_stop_rgba(1.0, 1.0, 0.75, 0.25, 0.0)
         cr.set_source(glow)
         cr.arc(cx, cy, radius, 0, 2 * math.pi)

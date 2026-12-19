@@ -49,12 +49,6 @@
                         <property name="ellipsize">end</property>
                       </object>
                     </property>
-                    <child type="end">
-                      <object class="GtkMenuButton" id="btn_menu">
-                        <property name="icon-name">open-menu-symbolic</property>
-                        <property name="tooltip-text">Menu</property>
-                      </object>
-                    </child>
                   </object>
                 </child>
 
@@ -87,7 +81,7 @@
                     <property name="valign">fill</property>
                   </object>
                 </child>
-                <child>
+                <child type="overlay">
                   <object class="GtkBox">
                     <property name="orientation">vertical</property>
                     <property name="hexpand">true</property>
@@ -100,6 +94,12 @@
                           <property name="ellipsize">end</property>
                         </object>
                       </property>
+                      <child type="end">
+                        <object class="GtkMenuButton" id="btn_menu">
+                          <property name="icon-name">open-menu-symbolic</property>
+                          <property name="tooltip-text">Menu</property>
+                        </object>
+                      </child>
                       <child type="end">
                         <object class="GtkButton" id="btn_refresh">
                           <property name="icon-name">view-refresh-symbolic</property>
@@ -128,7 +128,7 @@
                               <property name="valign">fill</property>
                             </object>
                           </child>
-                          <child>
+                          <child type="overlay">
                             <object class="GtkBox" id="welcome_box">
                               <property name="orientation">vertical</property>
                               <property name="spacing">16</property>

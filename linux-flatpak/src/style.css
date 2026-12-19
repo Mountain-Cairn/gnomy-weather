@@ -19,17 +19,23 @@ preferencespage viewport {
    le fond animé se voit dans les marges et autour du bloc héros. */
 
 /* Barre du haut transparente, par-dessus le fond animé */
-.content-header {
+.content-header,
+.content-header.background {
   background: transparent;
   border: none;
   box-shadow: none;
   color: #ffffff;
 }
-headerbar.content-header {
+headerbar.content-header,
+headerbar.content-header.background {
   background-color: transparent;
   background-image: none;
   border: none;
   box-shadow: none;
+}
+.transparent-background {
+  background-color: transparent;
+  background-image: none;
 }
 .content-header .title {
   color: #ffffff;
