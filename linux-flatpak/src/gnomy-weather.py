@@ -27,8 +27,8 @@ import gi
 gi.require_foreign("cairo")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-gi.require_version("WebKit", "6.0")
-from gi.repository import Adw, Gio, GLib, Gtk, WebKit  # noqa: E402
+gi.require_version("WebKit2", "4.0")
+from gi.repository import Adw, Gio, GLib, Gtk, WebKit2  # noqa: E402
 
 import weather  # noqa: E402
 from background import AnimatedBackground, _set_on_light, weather_bg_key  # noqa: E402
@@ -207,8 +207,15 @@ class GnomyWindow:
         self.route_map = builder.get_object("route_map")
         self.route_weather_list = builder.get_object("route_weather_list")
         self._route_map_ready = False
-        self.route_map.connect("load-changed", self._on_route_map_load_changed)
-        self.route_map.load_uri("file://" + str(find_resource("route_map.html")))
+        try:
+            self.route_map.connect("load-changed", self._on_route_map_load_changed)
+            self.route_map.load_uri("file://" + str(find_resource("route_map.html")))
+        except Exception as exc:  # noqa: BLE001
+            # WebKit2GTK ou la ressource HTML est indisponible : l'appli démarre
+            # quand même, sans la carte de routage.
+            import sys as _sys
+            print(f"[gnomy-weather] Carte indisponible : {exc}", file=_sys.stderr)
+            self._route_map_ready = False
 
         self._load_css()
         self._setup_chips()
@@ -463,9 +470,9 @@ class GnomyWindow:
             return None
         return routes[0]
 
-    def _on_route_map_load_changed(self, webview: WebKit.WebView, event) -> None:
+    def _on_route_map_load_changed(self, webview: WebKit2.WebView, event) -> None:
         """La carte Leaflet est chargée : on peut lui envoyer du JavaScript."""
-        if event == WebKit.LoadEvent.FINISHED:
+        if event == WebKit2.LoadEvent.FINISHED:
             self._route_map_ready = True
 
     def _run_route_js(self, script: str) -> None:

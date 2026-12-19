@@ -15,7 +15,7 @@
 <interface>
   <requires lib="gtk" version="4.0"/>
 <requires lib="adw" version="1.0"/>
-<requires lib="webkit" version="6.0"/>
+<requires lib="webkit2gtk" version="4.0"/>
 
   <object class="AdwApplicationWindow" id="window">
     <property name="title">Gnomy Weather</property>
@@ -620,7 +620,7 @@
                                 <property name="vexpand">true</property>
                                 <property name="min-content-height">400</property>
                                 <child>
-                                  <object class="WebKitWebView" id="route_map">
+                                  <object class="WebKit2WebView" id="route_map">
                                     <property name="hexpand">true</property>
                                     <property name="vexpand">true</property>
                                   </object>
