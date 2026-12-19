@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import math
 
+import cairo
 import gi
+gi.require_foreign("cairo")
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
@@ -127,7 +129,7 @@ class AnimatedBackground:
             self._is_light = is_light
             self._on_luminance(is_light)
 
-        gradient = cr.create_linear_pattern(0, 0, 0, height)
+        gradient = cairo.LinearGradient(0, 0, 0, height)
         gradient.add_color_stop_rgba(0.0, *top, 1.0)
         gradient.add_color_stop_rgba(1.0, *bottom, 1.0)
         cr.set_source(gradient)
@@ -170,7 +172,7 @@ class AnimatedBackground:
     def _draw_sun(cr, width, height, t) -> None:
         cx, cy = width * 0.78, height * 0.16
         radius = min(width, height) * 0.55 * (1 + 0.03 * math.sin(t * 0.8))
-        glow = cr.create_radial_pattern(cx, cy, 10, cx, cy, radius)
+        glow = cairo.RadialGradient(cx, cy, 10, cx, cy, radius)
         glow.add_color_stop_rgba(0.0, 1.0, 0.85, 0.45)
         glow.add_color_stop_rgba(1.0, 1.0, 0.75, 0.25, 0.0)
         cr.set_source(glow)

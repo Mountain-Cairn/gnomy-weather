@@ -20,7 +20,9 @@ from pathlib import Path
 # weather.py vit à côté de ce script (dev) ou dans /app/bin (Flatpak)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import cairo  # noqa: E402
 import gi
+gi.require_foreign("cairo")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
@@ -174,7 +176,10 @@ class GnomyWindow:
         self.welcome_box = builder.get_object("welcome_box")
         self.welcome_logo = builder.get_object("welcome_logo")
         self.welcome_logo.set_filename(str(find_resource("welcome-logo.svg")))
-        self.welcome_logo.update_property(Gtk.AccessibleProperty.LABEL, "Gnomy")
+        self.welcome_logo.update_property(
+            [Gtk.AccessibleProperty.LABEL],
+            ["Gnomy"]
+        )
         self.split_view = builder.get_object("split_view")
         # La page météo du GtkStack est la GtkBox weather_page (fond au niveau page)
         self._weather_page = builder.get_object("weather_page")
@@ -182,6 +187,7 @@ class GnomyWindow:
         self.welcome_entry = builder.get_object("welcome_entry")
         self._welcome_hint = builder.get_object("welcome_hint")
         self.suggestion_box = builder.get_object("suggestion_box")
+        self.suggestion_list = builder.get_object("suggestion_list")
         self.btn_search = builder.get_object("btn_search_sidebar")
         self.city_list = builder.get_object("city_list")
         self._sidebar_title = builder.get_object("sidebar_title")
@@ -326,7 +332,10 @@ class GnomyWindow:
         for btn, label in ((self.btn_refresh, "Actualiser"),
                            (self.btn_search, "Rechercher une ville"),
                            (self.btn_menu, "Menu")):
-            btn.update_property(Gtk.AccessibleProperty.LABEL, label)
+            btn.update_property(
+                [Gtk.AccessibleProperty.LABEL],
+                [label]
+            )
 
     # ---- Navigation accueil / météo ------------------------------------
     def _update_header_title(self) -> None:

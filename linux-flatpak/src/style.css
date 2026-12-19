@@ -52,7 +52,6 @@ headerbar.content-header {
    le texte s'adapte a la luminosite du fond de chaque ligne. */
 .city-row {
   border-radius: 14px;
-  overflow: hidden;
   padding: 0;
   margin: 3px 6px;
 }
