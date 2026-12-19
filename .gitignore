@@ -1,45 +1,11 @@
-.gradle
-.kotlin
-build/
-!gradle/wrapper/gradle-wrapper.jar
-!**/src/main/**/build/
-!**/src/test/**/build/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
 
-### IntelliJ IDEA ###
-.idea/*
-!.idea/icon.png
-*.iws
-*.iml
-*.ipr
-out/
-!**/src/main/**/out/
-!**/src/test/**/out/
+linux-flatpak/build-dir/
+linux-flatpak/.flatpak-builder/
 
-### Eclipse ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-bin/
-!**/src/main/**/bin/
-!**/src/test/**/bin/
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-
-### VS Code ###
+.idea/
 .vscode/
-
-### Mac OS ###
 .DS_Store
-
-/currentPosition.properties
-/captures
-/local.properties

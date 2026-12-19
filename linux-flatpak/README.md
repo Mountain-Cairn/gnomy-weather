@@ -1,14 +1,10 @@
 # Gnomy Weather — Linux / Flatpak (GTK4)
 
-Portage bureau Linux de l'application Android **Gnomy Weather**, en
-**GTK4 + libadwaita** (Python 3, PyGObject embarqué dans le runtime GNOME),
-avec une apparence **Material You** reproduite en CSS GTK
+Application météo de bureau pour Linux, développée en **GTK4 + libadwaita**
+(Python 3, PyGObject embarqué dans le runtime GNOME), avec une apparence
+**Material You** reproduite en CSS GTK
 (`src/style.css` : grandes cartes arrondies, chips, dégradé météo,
 cartes de détails rondes/squircle) par-dessus le thème système.
-
-> Rappel : l'original Android est en Kotlin/Jetpack Compose
-> (`../app/`, `../domain/`, etc.). Ce dossier est une réimplémentation
-> bureau autonome — il ne modifie pas le code Android.
 
 ## Fonctionnalités
 
@@ -60,6 +56,7 @@ Prérequis (Ubuntu/Debian) : `gcc`, `pkg-config`, `libgtk-4-dev`,
 `libadwaita-1-dev`, `python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1`.
 
 ```sh
+cd linux-flatpak
 ./build-appimage.sh   # produit dist/org.gnomyweather.GnomyWeather-x86_64.AppImage
 chmod +x dist/org.gnomyweather.GnomyWeather-x86_64.AppImage
 ./dist/org.gnomyweather.GnomyWeather-x86_64.AppImage
@@ -87,6 +84,6 @@ aux fichiers personnels.
 
 ## Notes
 
-- Licence du projet d'origine : LGPL-3.0-or-later (voir `../LICENSE.md`/LICENSE).
+- Licence du code : LGPL-3.0-or-later (voir `../LICENSE` et `../LICENSE_ADDITIONAL`).
 - Icônes météo : pack coloré par défaut de Breezy Weather (`src/icons/`, PNG du projet amont, même licence).
 - Données météo : Open-Meteo (CC BY 4.0), voir https://open-meteo.com
