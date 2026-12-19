@@ -220,7 +220,6 @@ class GnomyWindow:
         )
         self._welcome_cycle_index = 0
         GLib.timeout_add(4000, self._cycle_welcome_bg)
-        self.split_view.set_collapsed(not self._onboarded)
         self._show_welcome()
 
     @property
@@ -345,10 +344,12 @@ class GnomyWindow:
 
     def _show_welcome(self) -> None:
         self.warning_banner.set_revealed(False)
+        self.split_view.set_collapsed(True)
         self.content_stack.set_visible_child(self._welcome_page)
         self._update_header_title()
 
     def _show_weather(self) -> None:
+        self.split_view.set_collapsed(False)
         self.content_stack.set_visible_child(self._weather_page)
         self._update_header_title()
         self.warning_banner.set_revealed(self._has_warning)

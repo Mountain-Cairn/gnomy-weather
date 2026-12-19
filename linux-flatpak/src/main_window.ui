@@ -4,9 +4,8 @@
 
   Principes (contrairement a une maquette Material importee) :
   - en-tetes Adwaita standards, boutons systeme inclus, aucun style maison
-  - sidebar toujours ouverte (AdwNavigationSplitView non repliable) type
-    Reglages GNOME : recherche a gauche, "Gnomy" centre, menu a droite,
-    lignes de lieux en navigation-sidebar
+  - sidebar de navigation sur la page météo, masquée sur l'accueil
+    (AdwNavigationSplitView) : recherche et lignes de lieux
   - accueil plein cadre anime (cycle des conditions) + meteo en
     AdwPreferencesPage / groupes /
     AdwActionRow, banniere AdwBanner, icones symboliques du theme
@@ -25,12 +24,12 @@
 
     <child>
       <object class="AdwNavigationSplitView" id="split_view">
-        <property name="collapsed">false</property>
+        <property name="collapsed">true</property>
         <property name="sidebar-width-fraction">0.30</property>
         <property name="min-sidebar-width">260</property>
         <property name="max-sidebar-width">340</property>
 
-        <!-- ================= Barre laterale (toujours ouverte, facon Reglages) ================= -->
+        <!-- ================= Barre laterale ================= -->
         <child type="sidebar">
           <object class="AdwNavigationPage" id="sidebar_page">
             <property name="title">Gnomy</property>
