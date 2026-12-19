@@ -14,6 +14,8 @@ import math
 import os
 import sys
 import threading
+import urllib.parse
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
@@ -25,7 +27,8 @@ import gi
 gi.require_foreign("cairo")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+gi.require_version("WebKit", "6.0")
+from gi.repository import Adw, Gio, GLib, Gtk, WebKit  # noqa: E402
 
 import weather  # noqa: E402
 from background import AnimatedBackground, _set_on_light, weather_bg_key  # noqa: E402
@@ -196,6 +199,16 @@ class GnomyWindow:
         self.btn_close = builder.get_object("btn_close")
         self._content_header = builder.get_object("content_header")
         self.btn_menu = builder.get_object("btn_menu")
+        self.btn_route_sidebar = builder.get_object("btn_route_sidebar")
+        self._route_page = builder.get_object("route_page")
+        self.route_start = builder.get_object("route_start")
+        self.route_end = builder.get_object("route_end")
+        self.btn_route_calc = builder.get_object("btn_route_calc")
+        self.route_map = builder.get_object("route_map")
+        self.route_weather_list = builder.get_object("route_weather_list")
+        self._route_map_ready = False
+        self.route_map.connect("load-changed", self._on_route_map_load_changed)
+        self.route_map.load_uri("file://" + str(find_resource("route_map.html")))
 
         self._load_css()
         self._setup_chips()
@@ -330,6 +343,8 @@ class GnomyWindow:
         self.btn_search.connect("clicked", lambda *_: self._open_search())
         self.btn_retry.connect(
             "clicked", lambda *_: (self._show_weather(), self.refresh()))
+        self.btn_route_sidebar.connect("clicked", lambda *_: self._show_route())
+        self.btn_route_calc.connect("clicked", lambda *_: self._on_route_calc())
         for btn, label in ((self.btn_refresh, "Actualiser"),
                            (self.btn_search, "Rechercher une ville"),
                            (self.btn_menu, "Menu")):
@@ -373,6 +388,179 @@ class GnomyWindow:
         self.content_stack.set_visible_child(self._weather_page)
         self._update_header_title()
         self.warning_banner.set_revealed(self._has_warning)
+
+    # ---- Navigation vers l'écran de routage --------------------------------
+    def _show_route(self) -> None:
+        """Affiche l'écran d'itinéraire avec météo le long du parcours."""
+        self.sidebar_page.set_visible(True)
+        self.split_view.set_show_content(False)
+        self.split_view.set_collapsed(False)
+        self.btn_refresh.set_visible(False)
+        self.btn_close.set_visible(False)
+        self.content_stack.set_visible_child(self._route_page)
+        try:
+            self._update_header_title()
+        except Exception:  # noqa: BLE001
+            pass
+
+    # ---- Routage OSMR -------------------------------------------------------
+    def _on_route_calc(self) -> None:
+        """Calcule l'itinéraire entre départ et arrivée via OSMR."""
+        start = self.route_start.get_text().strip()
+        end = self.route_end.get_text().strip()
+        if not start or not end:
+            self._toast("Veuillez indiquer un départ et une arrivée.")
+            return
+
+        def worker() -> None:
+            try:
+                c1 = self._geocode_place(start)
+                c2 = self._geocode_place(end)
+                if c1 is None or c2 is None:
+                    GLib.idle_add(self._toast, "Impossible de géocoder l'un des lieux.")
+                    return
+                (lat1, lon1), (lat2, lon2) = c1, c2
+                route = self._osrm_route(lon1, lat1, lon2, lat2)
+                if not route:
+                    GLib.idle_add(self._toast, "Aucun itinéraire trouvé.")
+                    return
+                GLib.idle_add(self._display_route, route, lat1, lon1, lat2, lon2)
+            except Exception as exc:  # noqa: BLE001
+                GLib.idle_add(self._toast, f"Erreur de routage : {exc}")
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _geocode_place(self, query: str) -> tuple[float, float] | None:
+        """Géocode un lieu via Open-Meteo (retourne (lat, lon) ou None)."""
+        params = urllib.parse.urlencode({
+            "name": query,
+            "count": 1,
+            "language": "fr",
+            "format": "json",
+        })
+        url = f"https://geocoding-api.open-meteo.com/v1/search?{params}"
+        req = urllib.request.Request(url, headers={"User-Agent": "gnomy-weather-linux/1.0"})
+        with urllib.request.urlopen(req, timeout=10) as response:
+            data = json.loads(response.read().decode())
+        results = data.get("results") or []
+        if not results:
+            return None
+        r = results[0]
+        return (float(r["latitude"]), float(r["longitude"]))
+
+    def _osrm_route(self, lon1: float, lat1: float, lon2: float, lat2: float) -> dict | None:
+        """Appelle l'API OSMR pour calculer un itinéraire voiture."""
+        url = (
+            f"https://router.project-osrm.org/route/v1/driving/"
+            f"{lon1},{lat1};{lon2},{lat2}"
+            f"?overview=full&geometries=geojson&steps=true"
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": "gnomy-weather-linux/1.0"})
+        with urllib.request.urlopen(req, timeout=15) as response:
+            data = json.loads(response.read().decode())
+        routes = data.get("routes") or []
+        if not routes:
+            return None
+        return routes[0]
+
+    def _on_route_map_load_changed(self, webview: WebKit.WebView, event) -> None:
+        """La carte Leaflet est chargée : on peut lui envoyer du JavaScript."""
+        if event == WebKit.LoadEvent.FINISHED:
+            self._route_map_ready = True
+
+    def _run_route_js(self, script: str) -> None:
+        """Exécute un fragment JavaScript sur la carte (feu et oublie)."""
+        if self.route_map is not None:
+            self.route_map.run_javascript(script, None, None, None)
+
+    def _display_route(self, route: dict, lat1: float, lon1: float,
+                       lat2: float, lon2: float) -> None:
+        """Affiche l'itinéraire et la météo le long du tracé sur la carte OSM."""
+        geometry = route.get("geometry") or {}
+        coords = geometry.get("coordinates") or []
+        if not coords:
+            return
+
+        dist = route.get("distance", 0) / 1000.0
+        dur = route.get("duration", 0) / 60.0
+        self._toast(f"Itinéraire : {dist:.1f} km, environ {dur:.0f} min")
+
+        # Données pour Leaflet (OSRM fournit [lon, lat], Leaflet attend [lat, lon])
+        start = [lon1, lat1]
+        end = [lon2, lat2]
+        geojson = {"type": "LineString", "coordinates": coords}
+        summary = {"distance": route.get("distance", 0), "duration": route.get("duration", 0)}
+
+        script = (
+            "window.gnomyRoute.clearRoute(); "
+            f"window.gnomyRoute.setRoute({json.dumps(start)}, {json.dumps(end)}, "
+            f"{json.dumps(geojson)}, {json.dumps(summary)});"
+        )
+        self._run_route_js(script)
+
+        step = max(1, len(coords) // 8)
+        sampled = coords[::step]
+        if len(coords) > 1 and sampled[-1] != coords[-1]:
+            sampled.append(coords[-1])
+
+        def fetch_weather() -> None:
+            rows = []
+            for lon, lat in sampled:
+                try:
+                    weather_data = self._forecast_hourly(lat, lon)
+                    rows.append((lat, lon, weather_data))
+                except Exception:  # noqa: BLE001
+                    rows.append((lat, lon, None))
+
+            def update_ui() -> None:
+                self.route_weather_list.foreach(lambda w: self.route_weather_list.remove(w))
+                for lat, lon, wdata in rows:
+                    temp = wdata.get("temperature") if wdata else None
+                    code = wdata.get("code") if wdata else None
+                    # Marqueur météo sur la carte
+                    js = (
+                        f"window.gnomyRoute.addWeatherMarker({lat}, {lon}, "
+                        f"{json.dumps(temp)}, {json.dumps(code)});"
+                    )
+                    self._run_route_js(js)
+
+                    row = Adw.ActionRow()
+                    row.set_title(f"{lat:.4f}, {lon:.4f}")
+                    if wdata:
+                        label = f"{temp:.1f}°C" if temp is not None else "–"
+                        row.set_subtitle(f"Météo : {label} (code {code})")
+                    else:
+                        row.set_subtitle("Données indisponibles")
+                    self.route_weather_list.append(row)
+
+            GLib.idle_add(update_ui)
+
+        threading.Thread(target=fetch_weather, daemon=True).start()
+
+    def _forecast_hourly(self, lat: float, lon: float) -> dict | None:
+        """Récupère la prévision météo horaire actuelle pour un point."""
+        params = urllib.parse.urlencode({
+            "latitude": lat,
+            "longitude": lon,
+            "hourly": "temperature_2m,weather_code",
+            "forecast_hours": 1,
+            "timezone": "auto",
+        })
+        url = f"https://api.open-meteo.com/v1/forecast?{params}"
+        req = urllib.request.Request(url, headers={"User-Agent": "gnomy-weather-linux/1.0"})
+        with urllib.request.urlopen(req, timeout=10) as response:
+            data = json.loads(response.read().decode())
+        hourly = data.get("hourly") or {}
+        times = hourly.get("time") or []
+        temps = hourly.get("temperature_2m") or []
+        codes = hourly.get("weather_code") or []
+        if not times:
+            return None
+        return {
+            "temperature": temps[0] if temps else None,
+            "code": codes[0] if codes else None,
+            "time": times[0],
+        }
 
     def _open_search(self) -> None:
         self._show_welcome()
@@ -568,6 +756,7 @@ class GnomyWindow:
             (self.city_list, ["navigation-sidebar"]),
             (self.content_stack, ["transparent-background"]),
             (self._welcome_page, ["transparent-background"]),
+            (self._route_page, ["transparent-background"]),
             (self.suggestion_list, ["boxed-list"]),
             (self.hero_temp, ["hero-temp"]),
             (self.hero_condition, ["hero-condition"]),

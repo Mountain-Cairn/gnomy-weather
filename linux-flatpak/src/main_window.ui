@@ -14,7 +14,8 @@
 -->
 <interface>
   <requires lib="gtk" version="4.0"/>
-  <requires lib="adw" version="1.0"/>
+<requires lib="adw" version="1.0"/>
+<requires lib="webkit" version="6.0"/>
 
   <object class="AdwApplicationWindow" id="window">
     <property name="title">Gnomy Weather</property>
@@ -53,11 +54,45 @@
                 </child>
 
                 <child>
-                  <object class="GtkScrolledWindow">
-                    <property name="hscrollbar-policy">never</property>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="hexpand">true</property>
+                    <property name="vexpand">true</property>
                     <child>
-                      <object class="GtkListBox" id="city_list">
-                        <property name="selection-mode">single</property>
+                      <object class="GtkScrolledWindow">
+                        <property name="hscrollbar-policy">never</property>
+                        <property name="vexpand">true</property>
+                        <child>
+                          <object class="GtkListBox" id="city_list">
+                            <property name="selection-mode">single</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="halign">fill</property>
+                        <property name="margin-start">12</property>
+                        <property name="margin-end">12</property>
+                        <property name="margin-top">6</property>
+                        <property name="margin-bottom">12</property>
+                        <child>
+                          <object class="GtkButton" id="btn_route_sidebar">
+                            <property name="icon-name">object-route-symbolic</property>
+                            <property name="tooltip-text">Itinéraire et météo le long du parcours</property>
+                            <property name="hexpand">true</property>
+                            <property name="valign">center</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkLabel">
+                            <property name="label">Itinéraire</property>
+                            <property name="halign">end</property>
+                            <property name="valign">center</property>
+                            <property name="margin-end">6</property>
+                          </object>
+                        </child>
                       </object>
                     </child>
                   </object>
@@ -537,11 +572,86 @@
                           </child>
                         </object>
                         </child>
+                        <child>
+                          <object class="GtkBox" id="route_page">
+                            <property name="orientation">vertical</property>
+                            <property name="hexpand">true</property>
+                            <property name="vexpand">true</property>
+                            <property name="margin-top">24</property>
+                            <property name="margin-start">24</property>
+                            <property name="margin-end">24</property>
+                            <property name="margin-bottom">24</property>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Itinéraire</property>
+                                <property name="halign">start</property>
+                                <property name="margin-bottom">12</property>
+                                <property name="xalign">0</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="route_controls">
+                                <property name="orientation">horizontal</property>
+                                <property name="spacing">8</property>
+                                <property name="margin-bottom">12</property>
+                                <child>
+                                  <object class="GtkEntry" id="route_start">
+                                    <property name="placeholder-text">Départ (ville ou coordonnées)</property>
+                                    <property name="hexpand">true</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkEntry" id="route_end">
+                                    <property name="placeholder-text">Arrivée (ville ou coordonnées)</property>
+                                    <property name="hexpand">true</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkButton" id="btn_route_calc">
+                                    <property name="label">Calculer l'itinéraire</property>
+                                    <property name="halign">end</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkScrolledWindow" id="route_map_scroller">
+                                <property name="hexpand">true</property>
+                                <property name="vexpand">true</property>
+                                <property name="min-content-height">400</property>
+                                <child>
+                                  <object class="WebKitWebView" id="route_map">
+                                    <property name="hexpand">true</property>
+                                    <property name="vexpand">true</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="route_weather_panel">
+                                <property name="orientation">vertical</property>
+                                <property name="spacing">8</property>
+                                <property name="margin-top">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="route_weather_title">
+                                    <property name="label">Météo le long de l'itinéraire</property>
+                                    <property name="xalign">0</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkListBox" id="route_weather_list">
+                                    <property name="selection-mode">none</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
                       </object>
                     </child>
                   </object>
                 </child>
-              </object>
+  </object>
 </child>
 </object>
 </child>

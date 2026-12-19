@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gnomy — Itinéraire et météo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; }
+  #map { z-index: 0; }
+  .info-panel {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 1000;
+    background: rgba(255, 255, 255, 0.92);
+    padding: 12px;
+    border-radius: 8px;
+    font-family: sans-serif;
+    font-size: 13px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    max-width: 260px;
+  }
+  .info-panel h2 { margin: 0 0 8px 0; font-size: 16px; }
+  .info-panel .row { margin-bottom: 6px; font-size: 12px; }
+  .info-panel .label { font-weight: 600; color: #555; }
+  .info-panel .value { color: #111; }
+  .weather-marker {
+    background: #2196f3;
+    color: white;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: bold;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    border: 2px solid white;
+  }
+  .route-line {
+    stroke: #2196f3;
+    stroke-width: 4;
+    stroke-opacity: 0.8;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="info-panel" id="info">
+  <h2>Itinéraire</h2>
+  <div class="row"><span class="label">Départ :</span> <span id="val-start" class="value">–</span></div>
+  <div class="row"><span class="label">Arrivée :</span> <span id="val-end" class="value">–</span></div>
+  <div class="row"><span class="label">Distance :</span> <span id="val-dist" class="value">–</span></div>
+  <div class="row"><span class="label">Durée :</span> <span id="val-dur" class="value">–</span></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var map = L.map('map', { zoomControl: false }).setView([46.6, 2.0], 6);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(map);
+
+  var startMarker, endMarker, routeLine, weatherMarkers = [];
+  var startCoords = null, endCoords = null;
+
+  function clearRoute() {
+    if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+    weatherMarkers.forEach(function (m) { map.removeLayer(m); });
+    weatherMarkers = [];
+    if (startMarker) { map.removeLayer(startMarker); startMarker = null; }
+    if (endMarker) { map.removeLayer(endMarker); endMarker = null; }
+    document.getElementById('val-start').textContent = '–';
+    document.getElementById('val-end').textContent = '–';
+    document.getElementById('val-dist').textContent = '–';
+    document.getElementById('val-dur').textContent = '–';
+  }
+
+  function setRoute(start, end, geometry, summary) {
+    clearRoute();
+    startCoords = start;
+    endCoords = end;
+
+    startMarker = L.marker([start[1], start[0]]).addTo(map)
+      .bindPopup('Départ').openPopup();
+    endMarker = L.marker([end[1], end[0]]).addTo(map)
+      .bindPopup('Arrivée');
+
+    var latlngs = geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
+    routeLine = L.polyline(latlngs, { color: '#2196f3', weight: 4, opacity: 0.8 }).addTo(map);
+    map.fitBounds(routeLine.getBounds(), { padding: [40, 40] });
+
+    document.getElementById('val-start').textContent = start[1].toFixed(4) + ', ' + start[0].toFixed(4);
+    document.getElementById('val-end').textContent = end[1].toFixed(4) + ', ' + end[0].toFixed(4);
+    document.getElementById('val-dist').textContent = (summary.distance / 1000).toFixed(1) + ' km';
+    document.getElementById('val-dur').textContent = Math.round(summary.duration / 60) + ' min';
+  }
+
+  function addWeatherMarker(lat, lon, temp, code) {
+    var marker = L.marker([lat, lon], {
+      icon: L.divIcon({
+        className: 'weather-marker',
+        html: (temp !== null && temp !== undefined) ? temp.toFixed(0) + '°' : '–',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      })
+    }).addTo(map);
+    marker.bindPopup('Météo : ' + (temp !== null ? temp.toFixed(1) + '°C' : '–') +
+                     ' (code ' + code + ')');
+    weatherMarkers.push(marker);
+  }
+
+  // Expose functions for Python / WebKit integration
+  window.gnomyRoute = {
+    setRoute: setRoute,
+    addWeatherMarker: addWeatherMarker,
+    clearRoute: clearRoute,
+    centerOn: function (lat, lon, zoom) {
+      map.setView([lat, lon], zoom || 8);
+    }
+  };
+
+  // Read initial coordinates from query string if provided
+  (function initFromQuery() {
+    var params = new URLSearchParams(window.location.search);
+    var sLat = params.get('slat'), sLon = params.get('slon');
+    var eLat = params.get('elat'), eLon = params.get('elon');
+    if (sLat && sLon && eLat && eLon) {
+      var start = [parseFloat(sLon), parseFloat(sLat)];
+      var end = [parseFloat(eLon), parseFloat(eLat)];
+      window.gnomyRoute.centerOn((parseFloat(sLat) + parseFloat(eLat)) / 2,
+                                 (parseFloat(sLon) + parseFloat(eLon)) / 2, 7);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
