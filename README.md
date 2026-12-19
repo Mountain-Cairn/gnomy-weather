@@ -1,3 +1,6 @@
+<img width="500" height="500" alt="2bf3f50c-e833-4d9e-aadb-cc12b489b071" src="https://github.com/user-attachments/assets/411cd2e5-933c-4366-92d8-abe6c6bacb36" />
+
+
 # Gnomy Weather
 
 <p align="center">
