@@ -1,2 +1,0 @@
-Белешките за изданијата се достапни на GitHub:
-https://github.com/breezy-weather/breezy-weather/releases

@@ -181,6 +181,7 @@ class GnomyWindow:
             ["Gnomy"]
         )
         self.split_view = builder.get_object("split_view")
+        self.sidebar_page = builder.get_object("sidebar_page")
         # La page météo du GtkStack est la GtkBox weather_page (fond au niveau page)
         self._weather_page = builder.get_object("weather_page")
         self.page_overlay = builder.get_object("page_overlay")
@@ -355,11 +356,15 @@ class GnomyWindow:
 
     def _show_welcome(self) -> None:
         self.warning_banner.set_revealed(False)
+        self.sidebar_page.set_visible(False)
+        self.split_view.set_show_content(True)
         self.split_view.set_collapsed(True)
         self.content_stack.set_visible_child(self._welcome_page)
         self._update_header_title()
 
     def _show_weather(self) -> None:
+        self.sidebar_page.set_visible(True)
+        self.split_view.set_show_content(False)
         self.split_view.set_collapsed(False)
         self.content_stack.set_visible_child(self._weather_page)
         self._update_header_title()
@@ -640,6 +645,8 @@ class GnomyWindow:
         self.load_spinner.set_visible(False)
         if self.data:
             self._toast("Données météo indisponibles (affichage des dernières données).")
+            return
+        if not self._onboarded:
             return
         self.content_stack.set_visible_child(self._error_page)
 

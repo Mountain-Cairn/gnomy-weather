@@ -1,2 +1,0 @@
-ALTER TABLE locations
-ADD COLUMN reverse_geocoding_source TEXT;
