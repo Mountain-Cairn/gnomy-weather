@@ -28,7 +28,7 @@ mkdir -p "$APPDIR/usr/bin" \
          "$DIST" "$TOOLS"
 
 # Application (le script Python retrouve ses ressources a cote de lui)
-cp "$SRC/gnomy-weather.py" "$SRC/weather.py" "$SRC/background.py" "$SRC/main_window.ui" "$SRC/style.css" \
+cp "$SRC/gnomy-weather.py" "$SRC/weather.py" "$SRC/background.py" "$SRC/main_window.ui" "$SRC/style.css" "$SRC/welcome-logo.svg" \
    "$APPDIR/usr/lib/gnomy-weather/"
 cp -a "$SRC/icons" "$APPDIR/usr/lib/gnomy-weather/"
 

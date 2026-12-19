@@ -131,12 +131,6 @@ headerbar.content-header {
 }
 
 /* ---- Écran d'accueil (première recherche, sur le fond animé) ---- */
-.welcome-title {
-  color: #ffffff;
-  font-size: 40pt;
-  font-weight: 800;
-  letter-spacing: -1px;
-}
 .welcome-search {
   border-radius: 28px;
   padding: 12px 18px;
@@ -148,9 +142,6 @@ headerbar.content-header {
 .welcome-hint {
   color: rgba(255, 255, 255, 0.82);
   font-size: 10pt;
-}
-.on-light-bg .welcome-title {
-  color: #16233c;
 }
 .on-light-bg .welcome-hint {
   color: rgba(22, 35, 60, 0.72);

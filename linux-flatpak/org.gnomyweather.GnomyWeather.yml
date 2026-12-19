@@ -31,6 +31,7 @@ modules:
       - install -d /app/share/gnomy-weather/icons
       - cp icons/*.png /app/share/gnomy-weather/icons/
       - install -Dm644 main_window.ui /app/share/gnomy-weather/main_window.ui
+      - install -Dm644 welcome-logo.svg /app/share/gnomy-weather/welcome-logo.svg
       - install -Dm644 weather.py /app/bin/weather.py
       - install -Dm644 background.py /app/bin/background.py
       - install -Dm755 gnomy-weather.py /app/bin/gnomy-weather
