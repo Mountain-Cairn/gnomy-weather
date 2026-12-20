@@ -27,8 +27,20 @@ import gi
 gi.require_foreign("cairo")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-gi.require_version("WebKit2", "4.0")
-from gi.repository import Adw, Gio, GLib, Gtk, WebKit2  # noqa: E402
+
+# WebKitGTK : GTK4 utilise WebKit 6.0 (pas WebKit2 4.0 qui est GTK3).
+_webkit_ns = None
+try:
+    gi.require_version("WebKit", "6.0")
+    from gi.repository import WebKit as _webkit_ns  # noqa: E402
+except Exception:
+    try:
+        gi.require_version("WebKit2", "4.1")
+        from gi.repository import WebKit2 as _webkit_ns  # noqa: E402
+    except Exception:
+        _webkit_ns = None
+
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
 import weather  # noqa: E402
 from background import AnimatedBackground, _set_on_light, weather_bg_key  # noqa: E402
@@ -196,26 +208,39 @@ class GnomyWindow:
         self.city_list = builder.get_object("city_list")
         self._sidebar_title = builder.get_object("sidebar_title")
         self.btn_refresh = builder.get_object("btn_refresh")
-        self.btn_close = builder.get_object("btn_close")
+        self.btn_close = builder.get_object("btn_close")  # peut être absent (bouton fenêtre officiel)
         self._content_header = builder.get_object("content_header")
         self.btn_menu = builder.get_object("btn_menu")
+        self.btn_menu_content = builder.get_object("btn_menu_content")
         self.btn_route_sidebar = builder.get_object("btn_route_sidebar")
         self._route_page = builder.get_object("route_page")
         self.route_start = builder.get_object("route_start")
         self.route_end = builder.get_object("route_end")
+        self.route_departure_time = builder.get_object("route_departure_time")
+        self.route_arrival_time = builder.get_object("route_arrival_time")
         self.btn_route_calc = builder.get_object("btn_route_calc")
-        self.route_map = builder.get_object("route_map")
+        self.route_map_placeholder = builder.get_object("route_map_placeholder")
         self.route_weather_list = builder.get_object("route_weather_list")
         self._route_map_ready = False
-        try:
-            self.route_map.connect("load-changed", self._on_route_map_load_changed)
-            self.route_map.load_uri("file://" + str(find_resource("route_map.html")))
-        except Exception as exc:  # noqa: BLE001
-            # WebKit2GTK ou la ressource HTML est indisponible : l'appli démarre
-            # quand même, sans la carte de routage.
-            import sys as _sys
-            print(f"[gnomy-weather] Carte indisponible : {exc}", file=_sys.stderr)
-            self._route_map_ready = False
+        self.route_map = None
+        if _webkit_ns is not None and self.route_map_placeholder is not None:
+            try:
+                self.route_map = _webkit_ns.WebView()
+                self.route_map.set_hexpand(True)
+                self.route_map.set_vexpand(True)
+                self.route_map_placeholder.append(self.route_map)
+                self.route_map.connect("load-changed", self._on_route_map_load_changed)
+                self.route_map.load_uri("file://" + str(find_resource("route_map.html")))
+            except Exception as exc:  # noqa: BLE001
+                print(f"[gnomy-weather] Carte indisponible : {exc}", file=sys.stderr)
+                self.route_map = None
+                self._route_map_ready = False
+        else:
+            if self.route_map_placeholder is not None:
+                lbl = Gtk.Label(label="Carte indisponible (WebKitGTK manquant).")
+                lbl.set_wrap(True)
+                lbl.add_css_class("dim-label")
+                self.route_map_placeholder.append(lbl)
 
         self._load_css()
         self._setup_chips()
@@ -275,7 +300,10 @@ class GnomyWindow:
         menu.append("Rechercher une ville", "app.search")
         menu.append("Fermer la fenêtre", "app.quit")
         menu.append("À propos", "app.about")
-        self.btn_menu.set_menu_model(menu)
+        if self.btn_menu is not None:
+            self.btn_menu.set_menu_model(menu)
+        if getattr(self, "btn_menu_content", None) is not None:
+            self.btn_menu_content.set_menu_model(menu)
 
         def add_action(name, callback):
             action = Gio.SimpleAction.new(name, None)
@@ -346,15 +374,21 @@ class GnomyWindow:
     # ---- boutons / recherche ------------------------------------------
     def _setup_buttons(self) -> None:
         self.btn_refresh.connect("clicked", lambda *_: self.refresh())
-        self.btn_close.connect("clicked", lambda *_: self.app.quit())
+        if self.btn_close is not None:
+            self.btn_close.connect("clicked", lambda *_: self.app.quit())
         self.btn_search.connect("clicked", lambda *_: self._open_search())
         self.btn_retry.connect(
             "clicked", lambda *_: (self._show_weather(), self.refresh()))
-        self.btn_route_sidebar.connect("clicked", lambda *_: self._show_route())
-        self.btn_route_calc.connect("clicked", lambda *_: self._on_route_calc())
+        if self.btn_route_sidebar is not None:
+            self.btn_route_sidebar.connect("clicked", lambda *_: self._show_route())
+        if self.btn_route_calc is not None:
+            self.btn_route_calc.connect("clicked", lambda *_: self._on_route_calc())
         for btn, label in ((self.btn_refresh, "Actualiser"),
                            (self.btn_search, "Rechercher une ville"),
-                           (self.btn_menu, "Menu")):
+                           (self.btn_menu, "Menu"),
+                           (getattr(self, "btn_menu_content", None), "Menu")):
+            if btn is None:
+                continue
             btn.update_property(
                 [Gtk.AccessibleProperty.LABEL],
                 [label]
@@ -380,10 +414,12 @@ class GnomyWindow:
         self.warning_banner.set_revealed(False)
         self.sidebar_page.set_visible(False)
         self.split_view.set_show_content(True)
-        self.split_view.set_collapsed(False)
-        self.btn_refresh.set_visible(False)
-        self.btn_close.set_visible(False)
-        self._content_header.set_visible(False)
+        self.split_view.set_collapsed(True)
+        if self.btn_refresh is not None:
+            self.btn_refresh.set_visible(False)
+        if getattr(self, "btn_menu_content", None) is not None:
+            self.btn_menu_content.set_visible(True)
+        self._content_header.set_visible(True)
         self.content_stack.set_visible_child(self._welcome_page)
         self._update_header_title()
 
@@ -391,8 +427,10 @@ class GnomyWindow:
         self.sidebar_page.set_visible(True)
         self.split_view.set_show_content(False)
         self.split_view.set_collapsed(False)
-        self.btn_refresh.set_visible(True)
-        self.btn_close.set_visible(True)
+        if self.btn_refresh is not None:
+            self.btn_refresh.set_visible(True)
+        if getattr(self, "btn_menu_content", None) is not None:
+            self.btn_menu_content.set_visible(False)
         self._content_header.set_visible(True)
         self.content_stack.set_visible_child(self._weather_page)
         self._update_header_title()
@@ -404,9 +442,11 @@ class GnomyWindow:
         self.sidebar_page.set_visible(True)
         self.split_view.set_show_content(False)
         self.split_view.set_collapsed(False)
-        self.btn_refresh.set_visible(False)
-        self.btn_close.set_visible(False)
-        self._content_header.set_visible(False)
+        if self.btn_refresh is not None:
+            self.btn_refresh.set_visible(False)
+        if getattr(self, "btn_menu_content", None) is not None:
+            self.btn_menu_content.set_visible(False)
+        self._content_header.set_visible(True)
         self.content_stack.set_visible_child(self._route_page)
         try:
             self._update_header_title()
@@ -416,8 +456,8 @@ class GnomyWindow:
     # ---- Routage OSMR -------------------------------------------------------
     def _on_route_calc(self) -> None:
         """Calcule l'itinéraire entre départ et arrivée via OSMR."""
-        start = self.route_start.get_text().strip()
-        end = self.route_end.get_text().strip()
+        start = self.route_start_entry.get_text().strip()
+        end = self.route_end_entry.get_text().strip()
         if not start or not end:
             self._toast("Veuillez indiquer un départ et une arrivée.")
             return
@@ -473,15 +513,33 @@ class GnomyWindow:
             return None
         return routes[0]
 
-    def _on_route_map_load_changed(self, webview: WebKit2.WebView, event) -> None:
+    def _on_route_map_load_changed(self, webview, event) -> None:
         """La carte Leaflet est chargée : on peut lui envoyer du JavaScript."""
-        if event == WebKit2.LoadEvent.FINISHED:
+        finished = None
+        if _webkit_ns is not None:
+            finished = getattr(getattr(_webkit_ns, "LoadEvent", None), "FINISHED", None)
+        if finished is not None and event == finished:
+            self._route_map_ready = True
+        elif event == 3:  # FINISHED fallback
             self._route_map_ready = True
 
     def _run_route_js(self, script: str) -> None:
         """Exécute un fragment JavaScript sur la carte (feu et oublie)."""
-        if self.route_map is not None:
-            self.route_map.run_javascript(script, None, None, None)
+        if self.route_map is None:
+            return
+        try:
+            # WebKitGTK 6.0 (GTK4)
+            if hasattr(self.route_map, "evaluate_javascript"):
+                self.route_map.evaluate_javascript(script, len(script), None, None, None, None, None)
+            # WebKit2 (GTK3 API)
+            elif hasattr(self.route_map, "run_javascript"):
+                self.route_map.run_javascript(script, None, None, None)
+        except Exception:
+            # Some bindings have different evaluate_javascript signatures
+            try:
+                self.route_map.evaluate_javascript(script, -1, None, None, None, None)
+            except Exception:
+                pass
 
     def _display_route(self, route: dict, lat1: float, lon1: float,
                        lat2: float, lon2: float) -> None:
@@ -523,7 +581,12 @@ class GnomyWindow:
                     rows.append((lat, lon, None))
 
             def update_ui() -> None:
-                self.route_weather_list.foreach(lambda w: self.route_weather_list.remove(w))
+                # GTK4: pas de foreach() sur ListBox, on itère manuellement.
+                child = self.route_weather_list.get_first_child()
+                while child is not None:
+                    nxt = child.get_next_sibling()
+                    self.route_weather_list.remove(child)
+                    child = nxt
                 for lat, lon, wdata in rows:
                     temp = wdata.get("temperature") if wdata else None
                     code = wdata.get("code") if wdata else None
@@ -598,10 +661,10 @@ class GnomyWindow:
         self._search_source = GLib.timeout_add(350, fire)
 
     def _clear_suggestions(self) -> None:
-        child = self.suggestion_box.get_first_child()
+        child = self.suggestion_list.get_first_child()
         while child is not None:
             nxt = child.get_next_sibling()
-            self.suggestion_box.remove(child)
+            self.suggestion_list.remove(child)
             child = nxt
         self._suggestion_places = []
         self.suggestion_box.set_visible(False)
@@ -619,12 +682,13 @@ class GnomyWindow:
         self.suggestion_box.set_visible(True)
 
     def _build_suggestion_row(self, place: dict) -> None:
-        row = Adw.ActionRow.new()
+        row = Adw.ActionRow()
         row.set_title(place.get("name") or "Ville")
         subtitle = ", ".join(
             part for part in (place.get("admin1") or "", place.get("country") or "")
             if part)
         row.set_subtitle(subtitle)
+        row.set_activatable(True)
         icon = Gtk.Image.new_from_icon_name("go-next-symbolic")
         icon.set_valign(Gtk.Align.CENTER)
         row.add_suffix(icon)
@@ -686,7 +750,7 @@ class GnomyWindow:
             area.set_hexpand(True)
             area.set_vexpand(True)
             area.set_valign(Gtk.Align.FILL)
-            area.set_height_request(64)
+            area.set_size_request(-1, 64)
             content = Gtk.Box(
                 orientation=Gtk.Orientation.HORIZONTAL, spacing=12,
                 margin_start=12, margin_end=8, margin_top=10, margin_bottom=10,
@@ -1166,7 +1230,7 @@ class GnomyWindow:
         cr.line_to(points[-1][0], bottom)
         cr.line_to(points[0][0], bottom)
         cr.close_path()
-        fill = cr.create_linear_pattern(0, top_pad, 0, bottom)
+        fill = cairo.LinearGradient(0, top_pad, 0, bottom)
         ar, ag, ab = self._accent_rgba(area)
         fill.add_color_stop_rgba(0.0, ar, ag, ab, 0.32)
         fill.add_color_stop_rgba(1.0, ar, ag, ab, 0.0)
@@ -1175,7 +1239,8 @@ class GnomyWindow:
 
         # Lignes verticales de grille, très discrètes
         cr.set_line_width(1.0)
-        cr.set_source_rgba(1.0, 1.0, 1.0, 0.07)
+        fr, fg, fb = self._theme_rgba(area, "window_fg_color", (0.2, 0.2, 0.2))
+        cr.set_source_rgba(fr, fg, fb, 0.10)
         cr.new_path()
         for x, y in points:
             cr.move_to(x, y + 8)

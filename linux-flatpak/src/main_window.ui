@@ -50,6 +50,13 @@
                         <property name="ellipsize">end</property>
                       </object>
                     </property>
+                    <child type="end">
+                      <object class="GtkMenuButton" id="btn_menu">
+                        <property name="icon-name">open-menu-symbolic</property>
+                        <property name="tooltip-text">Menu</property>
+                        <property name="valign">center</property>
+                      </object>
+                    </child>
                   </object>
                 </child>
 
@@ -95,31 +102,6 @@
                         </child>
                       </object>
                     </child>
-                    <child>
-                      <object class="GtkBox">
-                        <property name="orientation">horizontal</property>
-                        <property name="halign">fill</property>
-                        <property name="margin-start">12</property>
-                        <property name="margin-end">12</property>
-                        <property name="margin-top">6</property>
-                        <property name="margin-bottom">12</property>
-                        <child>
-                          <object class="GtkMenuButton" id="btn_menu">
-                            <property name="icon-name">open-menu-symbolic</property>
-                            <property name="tooltip-text">Menu</property>
-                            <property name="hexpand">true</property>
-                            <property name="valign">center</property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkButton" id="btn_close">
-                            <property name="icon-name">window-close-symbolic</property>
-                            <property name="tooltip-text">Fermer l'application</property>
-                            <property name="valign">center</property>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
                   </object>
                 </child>
               </object>
@@ -150,10 +132,17 @@
                     <object class="AdwHeaderBar" id="content_header">
                       <property name="title-widget">
                         <object class="GtkLabel" id="city_label">
-                          <property name="label">Gnomy Weather</property>
+                          <property name="label">Gnomy</property>
                           <property name="ellipsize">end</property>
                         </object>
                       </property>
+                      <child type="end">
+                        <object class="GtkMenuButton" id="btn_menu_content">
+                          <property name="icon-name">open-menu-symbolic</property>
+                          <property name="tooltip-text">Menu</property>
+                          <property name="valign">center</property>
+                        </object>
+                      </child>
                       <child type="end">
                         <object class="GtkButton" id="btn_refresh">
                           <property name="icon-name">view-refresh-symbolic</property>
@@ -628,12 +617,31 @@
                               </object>
                             </child>
                             <child>
+                              <object class="GtkBox" id="route_time_controls">
+                                <property name="orientation">horizontal</property>
+                                <property name="spacing">8</property>
+                                <property name="margin-bottom">12</property>
+                                <child>
+                                  <object class="GtkEntry" id="route_departure_time">
+                                    <property name="placeholder-text">Date/heure départ (ex. 2026-05-20 08:30)</property>
+                                    <property name="hexpand">true</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkEntry" id="route_arrival_time">
+                                    <property name="placeholder-text">Date/heure arrivée (ex. 2026-05-20 12:00)</property>
+                                    <property name="hexpand">true</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
                               <object class="GtkScrolledWindow" id="route_map_scroller">
                                 <property name="hexpand">true</property>
                                 <property name="vexpand">true</property>
                                 <property name="min-content-height">400</property>
                                 <child>
-                                  <object class="WebKit2WebView" id="route_map">
+                                  <object class="GtkBox" id="route_map_placeholder">
                                     <property name="hexpand">true</property>
                                     <property name="vexpand">true</property>
                                   </object>
@@ -664,11 +672,11 @@
                     </child>
                   </object>
                 </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
   </object>
-</child>
-</object>
-</child>
-</object>
-</child>
-</object>
 </interface>

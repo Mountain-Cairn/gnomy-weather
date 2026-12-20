@@ -124,7 +124,7 @@ class AnimatedBackground:
         # Adaptation de la couleur du texte à la luminosité du fond
         luminance = sum(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
                         for c in (top, bottom)) / 2
-        is_light = luminance >= 0.58
+        is_light = luminance >= 0.60
         if self._on_luminance is not None and is_light != self._is_light:
             self._is_light = is_light
             self._on_luminance(is_light)
