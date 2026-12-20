@@ -383,6 +383,7 @@ class GnomyWindow:
         self.split_view.set_collapsed(False)
         self.btn_refresh.set_visible(False)
         self.btn_close.set_visible(False)
+        self._content_header.set_visible(False)
         self.content_stack.set_visible_child(self._welcome_page)
         self._update_header_title()
 
@@ -392,6 +393,7 @@ class GnomyWindow:
         self.split_view.set_collapsed(False)
         self.btn_refresh.set_visible(True)
         self.btn_close.set_visible(True)
+        self._content_header.set_visible(True)
         self.content_stack.set_visible_child(self._weather_page)
         self._update_header_title()
         self.warning_banner.set_revealed(self._has_warning)
@@ -404,6 +406,7 @@ class GnomyWindow:
         self.split_view.set_collapsed(False)
         self.btn_refresh.set_visible(False)
         self.btn_close.set_visible(False)
+        self._content_header.set_visible(False)
         self.content_stack.set_visible_child(self._route_page)
         try:
             self._update_header_title()

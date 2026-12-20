@@ -76,7 +76,7 @@
                         <property name="margin-start">12</property>
                         <property name="margin-end">12</property>
                         <property name="margin-top">6</property>
-                        <property name="margin-bottom">12</property>
+                        <property name="margin-bottom">6</property>
                         <child>
                           <object class="GtkButton" id="btn_route_sidebar">
                             <property name="icon-name">object-route-symbolic</property>
@@ -91,6 +91,31 @@
                             <property name="halign">end</property>
                             <property name="valign">center</property>
                             <property name="margin-end">6</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="halign">fill</property>
+                        <property name="margin-start">12</property>
+                        <property name="margin-end">12</property>
+                        <property name="margin-top">6</property>
+                        <property name="margin-bottom">12</property>
+                        <child>
+                          <object class="GtkMenuButton" id="btn_menu">
+                            <property name="icon-name">open-menu-symbolic</property>
+                            <property name="tooltip-text">Menu</property>
+                            <property name="hexpand">true</property>
+                            <property name="valign">center</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="btn_close">
+                            <property name="icon-name">window-close-symbolic</property>
+                            <property name="tooltip-text">Fermer l'application</property>
+                            <property name="valign">center</property>
                           </object>
                         </child>
                       </object>
@@ -130,21 +155,9 @@
                         </object>
                       </property>
                       <child type="end">
-                        <object class="GtkMenuButton" id="btn_menu">
-                          <property name="icon-name">open-menu-symbolic</property>
-                          <property name="tooltip-text">Menu</property>
-                        </object>
-                      </child>
-                      <child type="end">
                         <object class="GtkButton" id="btn_refresh">
                           <property name="icon-name">view-refresh-symbolic</property>
                           <property name="tooltip-text">Actualiser</property>
-                        </object>
-                      </child>
-                      <child type="end">
-                        <object class="GtkButton" id="btn_close">
-                          <property name="icon-name">window-close-symbolic</property>
-                          <property name="tooltip-text">Fermer la fenêtre</property>
                         </object>
                       </child>
                     </object>
