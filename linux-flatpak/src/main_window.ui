@@ -85,19 +85,27 @@
                         <property name="margin-top">6</property>
                         <property name="margin-bottom">6</property>
                         <child>
-                          <object class="GtkButton" id="btn_route_sidebar">
+                          <object class="GtkButton" id="btn_previews_sidebar">
                             <property name="icon-name">object-route-symbolic</property>
-                            <property name="tooltip-text">Itinéraire et météo le long du parcours</property>
+                            <property name="tooltip-text">Prévisions météo</property>
                             <property name="hexpand">true</property>
                             <property name="valign">center</property>
                           </object>
                         </child>
                         <child>
-                          <object class="GtkLabel">
-                            <property name="label">Itinéraire</property>
-                            <property name="halign">end</property>
+                          <object class="GtkButton" id="btn_previsions_sidebar">
+                            <property name="icon-name">object-route-symbolic</property>
+                            <property name="tooltip-text">Prévisions météo</property>
+                            <property name="hexpand">true</property>
                             <property name="valign">center</property>
-                            <property name="margin-end">6</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="btn_route_sidebar">
+                            <property name="icon-name">object-route-symbolic</property>
+                            <property name="tooltip-text">Itinéraire et météo le long du parcours</property>
+                            <property name="hexpand">true</property>
+                            <property name="valign">center</property>
                           </object>
                         </child>
                       </object>

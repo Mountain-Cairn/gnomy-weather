@@ -213,6 +213,7 @@ class GnomyWindow:
         self.btn_menu = builder.get_object("btn_menu")
         self.btn_menu_content = builder.get_object("btn_menu_content")
         self.btn_route_sidebar = builder.get_object("btn_route_sidebar")
+        self.btn_previsions_sidebar = builder.get_object("btn_previsions_sidebar")
         self._route_page = builder.get_object("route_page")
         self.route_start = builder.get_object("route_start")
         self.route_end = builder.get_object("route_end")
@@ -381,6 +382,8 @@ class GnomyWindow:
             "clicked", lambda *_: (self._show_weather(), self.refresh()))
         if self.btn_route_sidebar is not None:
             self.btn_route_sidebar.connect("clicked", lambda *_: self._show_route())
+        if self.btn_previsions_sidebar is not None:
+            self.btn_previsions_sidebar.connect("clicked", lambda *_: self._show_welcome())
         if self.btn_route_calc is not None:
             self.btn_route_calc.connect("clicked", lambda *_: self._on_route_calc())
         for btn, label in ((self.btn_refresh, "Actualiser"),
@@ -421,6 +424,7 @@ class GnomyWindow:
             self.btn_menu_content.set_visible(True)
         self._content_header.set_visible(True)
         self.content_stack.set_visible_child(self._welcome_page)
+        self._update_sidebar_buttons_state()
         self._update_header_title()
 
     def _show_weather(self) -> None:
@@ -433,6 +437,7 @@ class GnomyWindow:
             self.btn_menu_content.set_visible(False)
         self._content_header.set_visible(True)
         self.content_stack.set_visible_child(self._weather_page)
+        self._update_sidebar_buttons_state()
         self._update_header_title()
         self.warning_banner.set_revealed(self._has_warning)
 
@@ -446,12 +451,33 @@ class GnomyWindow:
             self.btn_refresh.set_visible(False)
         if getattr(self, "btn_menu_content", None) is not None:
             self.btn_menu_content.set_visible(False)
-        self._content_header.set_visible(True)
+        self._content_header.set_visible(False)
         self.content_stack.set_visible_child(self._route_page)
         try:
             self._update_header_title()
         except Exception:  # noqa: BLE001
             pass
+        self._update_sidebar_buttons_state()
+
+    def _update_sidebar_buttons_state(self) -> None:
+        """Met à jour la classe CSS 'active' sur les boutons de la sidebar selon la page courante."""
+        visible = self.content_stack.get_visible_child()
+        is_welcome = visible is self._welcome_page
+        is_weather = visible is self._weather_page
+        is_route = visible is self._route_page
+
+        if self.btn_previsions_sidebar is not None:
+            active = is_welcome or is_weather
+            if active:
+                self.btn_previsions_sidebar.add_css_class("active")
+            else:
+                self.btn_previsions_sidebar.remove_css_class("active")
+        if self.btn_route_sidebar is not None:
+            active = is_route
+            if active:
+                self.btn_route_sidebar.add_css_class("active")
+            else:
+                self.btn_route_sidebar.remove_css_class("active")
 
     # ---- Routage OSMR -------------------------------------------------------
     def _on_route_calc(self) -> None:

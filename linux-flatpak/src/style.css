@@ -61,6 +61,7 @@ headerbar.content-header.background {
   padding: 0;
   margin: 3px 6px;
   min-height: 56px;
+  overflow: hidden;
 }
 .city-row:selected {
   outline: 2px solid @accent_bg_color;
@@ -70,6 +71,7 @@ headerbar.content-header.background {
   color: #ffffff;
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.20);
+  overflow: hidden;
 }
 .city-row-content label {
   color: #ffffff;
@@ -180,4 +182,12 @@ headerbar.content-header.background {
 .day-precip {
   font-size: 9pt;
   font-weight: 600;
+}
+
+/* Boutons de switcher prévisions / itinéraire dans la sidebar */
+.sidebar-box button.active,
+button.active {
+  background-color: @accent_bg_color;
+  color: white;
+  border-radius: 10px;
 }
