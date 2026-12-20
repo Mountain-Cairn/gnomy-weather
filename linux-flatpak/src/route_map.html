@@ -125,6 +125,20 @@
     clearRoute: clearRoute,
     centerOn: function (lat, lon, zoom) {
       map.setView([lat, lon], zoom || 8);
+    },
+    searchAndFlyTo: function (query) {
+      // Use Nominatim to geocode the query and fly to it
+      fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(query))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data && data.length > 0) {
+            var lat = parseFloat(data[0].lat);
+            var lon = parseFloat(data[0].lon);
+            map.setView([lat, lon], 10);
+            L.marker([lat, lon]).addTo(map).bindPopup(query).openPopup();
+          }
+        })
+        .catch(function (e) { console.error('Search error:', e); });
     }
   };
 

@@ -215,13 +215,16 @@ class GnomyWindow:
         self.btn_route_sidebar = builder.get_object("btn_route_sidebar")
         self.btn_previsions_sidebar = builder.get_object("btn_previsions_sidebar")
         self._route_page = builder.get_object("route_page")
-        self.route_start = builder.get_object("route_start")
-        self.route_end = builder.get_object("route_end")
-        self.route_departure_time = builder.get_object("route_departure_time")
-        self.route_arrival_time = builder.get_object("route_arrival_time")
+        self.route_start_entry = builder.get_object("route_start_entry")
+        self.route_end_entry = builder.get_object("route_end_entry")
+        self.route_departure_time_entry = builder.get_object("route_departure_time_entry")
+        self.route_arrival_time_entry = builder.get_object("route_arrival_time_entry")
         self.btn_route_calc = builder.get_object("btn_route_calc")
         self.route_map_placeholder = builder.get_object("route_map_placeholder")
         self.route_weather_list = builder.get_object("route_weather_list")
+        self.btn_map_zoom_in = builder.get_object("btn_map_zoom_in")
+        self.btn_map_zoom_out = builder.get_object("btn_map_zoom_out")
+        self.btn_map_search = builder.get_object("btn_map_search")
         self._route_map_ready = False
         self.route_map = None
         if _webkit_ns is not None and self.route_map_placeholder is not None:
@@ -386,6 +389,12 @@ class GnomyWindow:
             self.btn_previsions_sidebar.connect("clicked", lambda *_: self._show_welcome())
         if self.btn_route_calc is not None:
             self.btn_route_calc.connect("clicked", lambda *_: self._on_route_calc())
+        if self.btn_map_zoom_in is not None:
+            self.btn_map_zoom_in.connect("clicked", lambda *_: self._map_zoom_in())
+        if self.btn_map_zoom_out is not None:
+            self.btn_map_zoom_out.connect("clicked", lambda *_: self._map_zoom_out())
+        if self.btn_map_search is not None:
+            self.btn_map_search.connect("clicked", lambda *_: self._map_search())
         for btn, label in ((self.btn_refresh, "Actualiser"),
                            (self.btn_search, "Rechercher une ville"),
                            (self.btn_menu, "Menu"),
@@ -566,6 +575,23 @@ class GnomyWindow:
                 self.route_map.evaluate_javascript(script, -1, None, None, None, None)
             except Exception:
                 pass
+
+    def _map_zoom_in(self) -> None:
+        """Zoom avant sur la carte."""
+        if self._route_map_ready and self.route_map is not None:
+            self._run_route_js("map.zoomIn();")
+
+    def _map_zoom_out(self) -> None:
+        """Zoom arrière sur la carte."""
+        if self._route_map_ready and self.route_map is not None:
+            self._run_route_js("map.zoomOut();")
+
+    def _map_search(self) -> None:
+        """Recherche sur la carte : recentre sur le départ saisi."""
+        if self._route_map_ready and self.route_map is not None:
+            start = self.route_start_entry.get_text().strip() if self.route_start_entry else ""
+            if start:
+                self._run_route_js(f"searchAndFlyTo({start!r});")
 
     def _display_route(self, route: dict, lat1: float, lon1: float,
                        lat2: float, lon2: float) -> None:

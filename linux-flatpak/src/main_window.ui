@@ -78,20 +78,57 @@
                     </child>
                     <child>
                       <object class="GtkBox">
+                        <property name="orientation">vertical</property>
+                        <property name="halign">fill</property>
+                        <property name="margin-start">12</property>
+                        <property name="margin-end">12</property>
+                        <property name="margin-top">10</property>
+                        <property name="margin-bottom">10</property>
+                        <child>
+                          <object class="GtkLabel">
+                            <property name="label">Itinéraire</property>
+                            <property name="xalign">0</property>
+                            <property name="margin-bottom">4</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkEntry" id="route_start_entry">
+                            <property name="placeholder-text">Départ (ville ou coordonnées)</property>
+                            <property name="hexpand">true</property>
+                            <property name="margin-bottom">4</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkEntry" id="route_end_entry">
+                            <property name="placeholder-text">Arrivée (ville ou coordonnées)</property>
+                            <property name="hexpand">true</property>
+                            <property name="margin-bottom">4</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkEntry" id="route_departure_time_entry">
+                            <property name="placeholder-text">Date/heure départ (ex. 2026-05-20 08:30)</property>
+                            <property name="hexpand">true</property>
+                            <property name="margin-bottom">4</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkEntry" id="route_arrival_time_entry">
+                            <property name="placeholder-text">Date/heure arrivée (ex. 2026-05-20 12:00)</property>
+                            <property name="hexpand">true</property>
+                            <property name="margin-bottom">8</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
                         <property name="orientation">horizontal</property>
                         <property name="halign">fill</property>
                         <property name="margin-start">12</property>
                         <property name="margin-end">12</property>
                         <property name="margin-top">6</property>
                         <property name="margin-bottom">6</property>
-                        <child>
-                          <object class="GtkButton" id="btn_previews_sidebar">
-                            <property name="icon-name">object-route-symbolic</property>
-                            <property name="tooltip-text">Prévisions météo</property>
-                            <property name="hexpand">true</property>
-                            <property name="valign">center</property>
-                          </object>
-                        </child>
                         <child>
                           <object class="GtkButton" id="btn_previsions_sidebar">
                             <property name="icon-name">object-route-symbolic</property>
@@ -600,58 +637,45 @@
                               </object>
                             </child>
                             <child>
-                              <object class="GtkBox" id="route_controls">
-                                <property name="orientation">horizontal</property>
-                                <property name="spacing">8</property>
-                                <property name="margin-bottom">12</property>
-                                <child>
-                                  <object class="GtkEntry" id="route_start">
-                                    <property name="placeholder-text">Départ (ville ou coordonnées)</property>
-                                    <property name="hexpand">true</property>
-                                  </object>
-                                </child>
-                                <child>
-                                  <object class="GtkEntry" id="route_end">
-                                    <property name="placeholder-text">Arrivée (ville ou coordonnées)</property>
-                                    <property name="hexpand">true</property>
-                                  </object>
-                                </child>
-                                <child>
-                                  <object class="GtkButton" id="btn_route_calc">
-                                    <property name="label">Calculer l'itinéraire</property>
-                                    <property name="halign">end</property>
-                                  </object>
-                                </child>
-                              </object>
-                            </child>
-                            <child>
-                              <object class="GtkBox" id="route_time_controls">
-                                <property name="orientation">horizontal</property>
-                                <property name="spacing">8</property>
-                                <property name="margin-bottom">12</property>
-                                <child>
-                                  <object class="GtkEntry" id="route_departure_time">
-                                    <property name="placeholder-text">Date/heure départ (ex. 2026-05-20 08:30)</property>
-                                    <property name="hexpand">true</property>
-                                  </object>
-                                </child>
-                                <child>
-                                  <object class="GtkEntry" id="route_arrival_time">
-                                    <property name="placeholder-text">Date/heure arrivée (ex. 2026-05-20 12:00)</property>
-                                    <property name="hexpand">true</property>
-                                  </object>
-                                </child>
-                              </object>
-                            </child>
-                            <child>
-                              <object class="GtkScrolledWindow" id="route_map_scroller">
+                              <object class="GtkOverlay">
                                 <property name="hexpand">true</property>
                                 <property name="vexpand">true</property>
-                                <property name="min-content-height">400</property>
                                 <child>
                                   <object class="GtkBox" id="route_map_placeholder">
                                     <property name="hexpand">true</property>
                                     <property name="vexpand">true</property>
+                                  </object>
+                                </child>
+                                <!-- Map control buttons -->
+                                <child type="overlay">
+                                  <object class="GtkBox">
+                                    <property name="orientation">vertical</property>
+                                    <property name="halign">end</property>
+                                    <property name="valign">start</property>
+                                    <property name="margin-top">6</property>
+                                    <property name="margin-end">6</property>
+                                    <property name="spacing">4</property>
+                                    <child>
+                                      <object class="GtkButton" id="btn_map_zoom_in">
+                                        <property name="icon-name">zoom-in-symbolic</property>
+                                        <property name="tooltip-text">Zoom avant</property>
+                                        <property name="valign">center</property>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkButton" id="btn_map_zoom_out">
+                                        <property name="icon-name">zoom-out-symbolic</property>
+                                        <property name="tooltip-text">Zoom arrière</property>
+                                        <property name="valign">center</property>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkButton" id="btn_map_search">
+                                        <property name="icon-name">system-search-symbolic</property>
+                                        <property name="tooltip-text">Rechercher sur la carte</property>
+                                        <property name="valign">center</property>
+                                      </object>
+                                    </child>
                                   </object>
                                 </child>
                               </object>
