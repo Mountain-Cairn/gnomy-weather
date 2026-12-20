@@ -1,0 +1,239 @@
+name: CI - Compilation Gnomy Weather
+
+# Compile le portage Linux/Flatpak de Gnomy Weather (GTK4/libadwaita, Python).
+# - push sur main + tags v* : build Flatpak + AppImage, artefacts téléchargeables
+# - tag v*                  : crée la release GitHub avec les deux binaires
+# - PR / dispatch manuel    : build de validation uniquement (pas de release)
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+    paths:
+      - "linux-flatpak/**"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "linux-flatpak/**"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_ID: org.gnomyweather.GnomyWeather
+  MANIFEST: linux-flatpak/org.gnomyweather.GnomyWeather.yml
+  RUNTIME_VERSION: "48"
+
+jobs:
+  ############################################################################
+  # 1. VALIDATION DU CODE (Python + UI + métadonnées)
+  ############################################################################
+  validate:
+    name: Valider le code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compiler et tester les sources Python
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            linux-flatpak/src/weather.py \
+            linux-flatpak/src/gnomy-weather.py \
+            linux-flatpak/src/background.py
+          python3 -m unittest discover -s linux-flatpak/tests -v
+
+      - name: Vérifier la cohérence UI / XML / identifiants
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re, pathlib, xml.etree.ElementTree as ET
+
+          for f in (
+            "linux-flatpak/src/main_window.ui",
+            "linux-flatpak/org.gnomyweather.GnomyWeather.metainfo.xml",
+            "linux-flatpak/org.gnomyweather.GnomyWeather.svg",
+          ):
+              ET.parse(f)
+
+          ui = pathlib.Path("linux-flatpak/src/main_window.ui").read_text()
+          py = pathlib.Path("linux-flatpak/src/gnomy-weather.py").read_text()
+          ids = set(re.findall(r'id="([^"]+)"', ui))
+          used = set(re.findall(r'get_object\("([^"]+)"\)', py))
+          assert not (used - ids), f"IDs Gtk.Builder manquants dans l'UI : {used - ids}"
+
+          app_id = "org.gnomyweather.GnomyWeather"
+          assert app_id in pathlib.Path("linux-flatpak/org.gnomyweather.GnomyWeather.yml").read_text()
+          assert f"Icon={app_id}" in pathlib.Path("linux-flatpak/org.gnomyweather.GnomyWeather.desktop").read_text()
+          assert f"<id>{app_id}</id>" in pathlib.Path("linux-flatpak/org.gnomyweather.GnomyWeather.metainfo.xml").read_text()
+          print("Validation OK")
+          PY
+
+  ############################################################################
+  # 2. BUILD FLATPAK (conteneur officiel Flathub/GNOME)
+  ############################################################################
+  build-flatpak:
+    name: Build Flatpak
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # Conteneur utilisé par Flathub pour builder les applications GNOME.
+    # Inclut flatpak, flatpak-builder et le SDK GNOME 48.
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-48
+      options: --privileged
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Installer le runtime et le SDK GNOME ${{ env.RUNTIME_VERSION }}
+        run: |
+          set -euo pipefail
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install -y flathub \
+            "org.gnome.Platform//${RUNTIME_VERSION}" \
+            "org.gnome.Sdk//${RUNTIME_VERSION}"
+
+      - name: Builder le Flatpak
+        run: |
+          set -euo pipefail
+          # --disable-rofiles-fuse : indispensable en conteneur CI (pas de bus D-Bus
+          # pour monter le système de fichiers FUSE en lecture seule).
+          flatpak-builder \
+            --repo=flatpak-repo \
+            --force-clean \
+            --disable-rofiles-fuse \
+            --install-deps-from=flathub \
+            build-dir \
+            "${MANIFEST}"
+
+      - name: Exporter le bundle .flatpak
+        run: |
+          set -euo pipefail
+          flatpak build-bundle \
+            flatpak-repo \
+            "${APP_ID}.flatpak" \
+            "${APP_ID}"
+          sha256sum "${APP_ID}.flatpak" > "${APP_ID}.flatpak.sha256"
+          ls -lh "${APP_ID}.flatpak" "${APP_ID}.flatpak.sha256"
+
+      - name: Upload de l'artefact Flatpak
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: GnomyWeather-flatpak-${{ github.ref_name }}
+          path: |
+            ${{ env.APP_ID }}.flatpak
+            ${{ env.APP_ID }}.flatpak.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  ############################################################################
+  # 3. BUILD APPIMAGE (ubuntu-24.04 hôte)
+  ############################################################################
+  build-appimage:
+    name: Build AppImage
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Installer les dépendances (GTK4, libadwaita, Python/GI)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            gcc pkg-config wget file \
+            libgtk-4-dev libadwaita-1-dev \
+            python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 \
+            librsvg2-bin
+
+      - name: Builder l'AppImage (linuxdeploy)
+        run: |
+          set -euo pipefail
+          chmod +x linux-flatpak/build-appimage.sh
+          ./linux-flatpak/build-appimage.sh
+          ls -lh linux-flatpak/dist/
+
+      - name: Upload de l'artefact AppImage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: GnomyWeather-AppImage-${{ github.ref_name }}
+          path: |
+            linux-flatpak/dist/${{ env.APP_ID }}-x86_64.AppImage
+            linux-flatpak/dist/${{ env.APP_ID }}-x86_64.AppImage.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  ############################################################################
+  # 4. RELEASE (uniquement sur tag v*)
+  ############################################################################
+  release:
+    name: Publier la release
+    needs: [build-flatpak, build-appimage]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Télécharger l'artefact Flatpak
+        uses: actions/download-artifact@v7
+        with:
+          name: GnomyWeather-flatpak-${{ github.ref_name }}
+          path: dist/flatpak
+
+      - name: Télécharger l'artefact AppImage
+        uses: actions/download-artifact@v7
+        with:
+          name: GnomyWeather-AppImage-${{ github.ref_name }}
+          path: dist/appimage
+
+      - name: Créer la release GitHub avec Flatpak + AppImage
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Gnomy Weather ${{ github.ref_name }} (Linux)
+          body: |
+            Portage Linux/Flatpak (GTK4/libadwaita, apparence Material You) de Gnomy Weather.
+
+            ### Installation Flatpak
+
+            ```sh
+            flatpak install --user ./${{ env.APP_ID }}.flatpak
+            flatpak run ${{ env.APP_ID }}
+            ```
+
+            ### Installation AppImage
+
+            ```sh
+            chmod +x ./${{ env.APP_ID }}-x86_64.AppImage
+            ./${{ env.APP_ID }}-x86_64.AppImage
+            ```
+
+            > Prérequis Flatpak : le runtime GNOME 48 (installé automatiquement depuis Flathub).
+            > Données météo : Open-Meteo. Pensez à vérifier le SHA-256 dans les fichiers `.sha256` joints.
+          files: |
+            dist/flatpak/${{ env.APP_ID }}.flatpak
+            dist/flatpak/${{ env.APP_ID }}.flatpak.sha256
+            dist/appimage/${{ env.APP_ID }}-x86_64.AppImage
+            dist/appimage/${{ env.APP_ID }}-x86_64.AppImage.sha256
+          draft: false
+          prerelease: false
