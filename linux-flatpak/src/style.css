@@ -60,6 +60,7 @@ headerbar.content-header.background {
   border-radius: 14px;
   padding: 0;
   margin: 3px 6px;
+  min-height: 56px;
 }
 .city-row:selected {
   outline: 2px solid @accent_bg_color;
@@ -67,6 +68,8 @@ headerbar.content-header.background {
 }
 .city-row-content {
   color: #ffffff;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.20);
 }
 .city-row-content label {
   color: #ffffff;
@@ -79,6 +82,7 @@ headerbar.content-header.background {
 }
 .city-row-content.on-light-bg {
   color: #16233c;
+  background: rgba(255, 255, 255, 0.20);
 }
 .city-row-content.on-light-bg label {
   color: #16233c;

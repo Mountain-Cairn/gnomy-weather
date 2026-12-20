@@ -681,7 +681,9 @@ class GnomyWindow:
             overlay = Gtk.Overlay()
             area = Gtk.DrawingArea()
             area.set_hexpand(True)
+            area.set_vexpand(True)
             area.set_valign(Gtk.Align.FILL)
+            area.set_height_request(64)
             content = Gtk.Box(
                 orientation=Gtk.Orientation.HORIZONTAL, spacing=12,
                 margin_start=12, margin_end=8, margin_top=10, margin_bottom=10,
@@ -698,7 +700,7 @@ class GnomyWindow:
             name_label = Gtk.Label(
                 label=place.get("name") or "Ma position", xalign=0, ellipsize=2)
             name_label.set_css_classes(["city-name"])
-            sub_label = Gtk.Label(label=place.get("country") or "", xalign=0)
+            sub_label = Gtk.Label(label=place.get("country") or "", xalign=0, ellipsize=2)
             sub_label.set_css_classes(["dim-label"])
             labels.append(name_label)
             labels.append(sub_label)
