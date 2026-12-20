@@ -206,11 +206,23 @@ jobs:
           name: GnomyWeather-AppImage-${{ github.ref_name }}
           path: dist/appimage
 
+      - name: Déterminer le titre et le statut pre-release
+        run: |
+          TAG="${{ github.ref_name }}"
+          # Les tags contenant beta/rc/alpha/preview sont des pré-releases
+          if echo "$TAG" | grep -qiE 'beta|rc|alpha|preview'; then
+            echo "RELEASE_PRERELEASE=true" >> $GITHUB_ENV
+            echo "RELEASE_NAME=GW $TAG" >> $GITHUB_ENV
+          else
+            echo "RELEASE_PRERELEASE=false" >> $GITHUB_ENV
+            echo "RELEASE_NAME=Gnomy Weather $TAG (Linux)" >> $GITHUB_ENV
+          fi
+
       - name: Créer la release GitHub avec Flatpak + AppImage
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ github.ref_name }}
-          name: Gnomy Weather ${{ github.ref_name }} (Linux)
+          name: ${{ env.RELEASE_NAME }}
           body: |
             Portage Linux/Flatpak (GTK4/libadwaita, apparence Material You) de Gnomy Weather.
 
@@ -236,4 +248,4 @@ jobs:
             dist/appimage/${{ env.APP_ID }}-x86_64.AppImage
             dist/appimage/${{ env.APP_ID }}-x86_64.AppImage.sha256
           draft: false
-          prerelease: false
+          prerelease: ${{ env.RELEASE_PRERELEASE == 'true' }}
