@@ -4,7 +4,7 @@
    (clair/sombre, accent). Seuls quelques réglages locaux subsistent :
    la valeur de température en avant, les libellés discrets des colonnes
    de prévisions et le graphique horaire aux couleurs du thème
-   (voir le code de dessin, qui lit @accent_color). */
+   (voir le code de dessin, qui lit #3d8fd1). */
 
 
 /* Fond météo animé derrière la page météo (comme GNOME Weather) :
@@ -64,7 +64,7 @@ headerbar.content-header.background {
   min-height: 56px;
 }
 .city-row:selected {
-  outline: 2px solid @accent_color;
+  outline: 2px solid #3d8fd1;
   outline-offset: -2px;
 }
 .city-row-content {
@@ -106,18 +106,18 @@ headerbar.content-header.background {
 /* ===== Cartes d'itinéraire (départ / arrivée) ===== */
 .route-card {
   border-radius: 10px;
-  border: 1px solid @theme_border_color;
-  background: @theme_bg_color;
+  border: 1px solid #4d4d4d;
+  background: #2d2d2d;
   padding: 8px 12px;
   margin: 4px 0;
 }
 .route-card:checked,
 .route-card:selected {
-  outline: 2px solid @accent_color;
+  outline: 2px solid #3d8fd1;
   outline-offset: -2px;
 }
 .route-card .GtkSeparator {
-  color: @theme_border_color;
+  color: #4d4d4d;
 }
 
 .temperature-value {
@@ -203,14 +203,14 @@ headerbar.content-header.background {
 /* Boutons de switcher prévisions / itinéraire dans la sidebar */
 .sidebar-box button.active,
 button.active {
-  background-color: @accent_color;
+  background-color: #3d8fd1;
   color: white;
   border-radius: 10px;
 }
 
 /* ===== Vue comparaison ===== */
 .comparison-sidebar {
-  border-right: 1px solid @theme_border_color;
+  border-right: 1px solid #4d4d4d;
 }
 
 .comparison-city-card {
@@ -273,7 +273,7 @@ button.active {
 
 .comparison-tree-item:active,
 .comparison-tree-item.active {
-  background-color: @accent_color;
+  background-color: #3d8fd1;
   color: white;
 }
 
@@ -287,7 +287,7 @@ button.active {
 
 .comparison-city-bloc {
   border-radius: 12px;
-  border: 1px solid @theme_border_color;
+  border: 1px solid #4d4d4d;
 }
 
 .comparison-bloc-header {
@@ -341,18 +341,18 @@ button.active {
 /* ===== Menu sandwich (PopoverMenu avec flèche et arrondi) ===== */
 popover {
   border-radius: 10px;
-  border: 1px solid @theme_border_color;
+  border: 1px solid #4d4d4d;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30);
-  background-color: @theme_bg_color;
-  color: @theme_fg_color;
+  background-color: #2d2d2d;
+  color: #ffffff;
   padding: 6px;
   margin: 8px;
 }
 
 .on-light-bg popover {
-  background-color: @theme_bg_color;
-  color: @theme_fg_color;
-  border-color: @theme_border_color;
+  background-color: #f5f5f5;
+  color: #16233c;
+  border-color: rgba(0, 0, 0, 0.12);
 }
 
 popover menu {
@@ -369,7 +369,7 @@ popover menuitem {
 }
 
 popover menuitem:highlighted {
-  background-color: @accent_color;
+  background-color: #3d8fd1;
   color: white;
 }
 
@@ -378,7 +378,7 @@ popover menuitem:highlighted {
 }
 
 .on-light-bg popover menuitem:highlighted {
-  background-color: @accent_color;
+  background-color: #3d8fd1;
   color: white;
 }
 
@@ -409,7 +409,7 @@ popover menuitem:highlighted {
 
 #btn_previsions_sidebar.active,
 #btn_route_sidebar.active {
-  background-color: @accent_color;
+  background-color: #3d8fd1;
   color: white;
 }
 
@@ -420,17 +420,17 @@ popover menuitem:highlighted {
 
 .on-light-bg #btn_previsions_sidebar.active,
 .on-light-bg #btn_route_sidebar.active {
-  background-color: @accent_color;
+  background-color: #3d8fd1;
   color: white;
 }
 
 /* ===== Bulle hover météo sur carte OSM (intégrée GTK4) ===== */
 popover.route-hover-popover {
   border-radius: 10px;
-  border: 1px solid @theme_border_color;
+  border: 1px solid #4d4d4d;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30);
-  background-color: @theme_bg_color;
-  color: @theme_fg_color;
+  background-color: #2d2d2d;
+  color: #ffffff;
   padding: 0;
   margin: 4px;
 }
@@ -459,10 +459,10 @@ popover.route-hover-popover label.dim-label {
 /* ===== Popup détail quotidien (graphique horaire) ===== */
 popover.day-detail-popover {
   border-radius: 10px;
-  border: 1px solid @theme_border_color;
+  border: 1px solid #4d4d4d;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-  background-color: @theme_bg_color;
-  color: @theme_fg_color;
+  background-color: #2d2d2d;
+  color: #ffffff;
   padding: 0;
   margin: 4px;
 }
