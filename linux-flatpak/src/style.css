@@ -6,12 +6,6 @@
    de prévisions et le graphique horaire aux couleurs du thème
    (voir le code de dessin, qui lit @accent_color). */
 
-/* Couleurs de thème par défaut (mode sombre) — fallback si le thème
-   système n'expose pas ces variables. */
-@define-color card_bg_color #2d2d2d;
-@define-color fg_color #ffffff;
-@define-color borders #4d4d4d;
-@define-color accent_bg_color #3d8fd1;
 
 /* Fond météo animé derrière la page météo (comme GNOME Weather) :
    la page de préférences est transparente, les groupes restent des
@@ -70,7 +64,7 @@ headerbar.content-header.background {
   min-height: 56px;
 }
 .city-row:selected {
-  outline: 2px solid @accent_bg_color;
+  outline: 2px solid @accent_color;
   outline-offset: -2px;
 }
 .city-row-content {
@@ -192,14 +186,14 @@ headerbar.content-header.background {
 /* Boutons de switcher prévisions / itinéraire dans la sidebar */
 .sidebar-box button.active,
 button.active {
-  background-color: @accent_bg_color;
+  background-color: @accent_color;
   color: white;
   border-radius: 10px;
 }
 
 /* ===== Vue comparaison ===== */
 .comparison-sidebar {
-  border-right: 1px solid @borders;
+  border-right: 1px solid @theme_border_color;
 }
 
 .comparison-city-card {
@@ -262,7 +256,7 @@ button.active {
 
 .comparison-tree-item:active,
 .comparison-tree-item.active {
-  background-color: @accent_bg_color;
+  background-color: @accent_color;
   color: white;
 }
 
@@ -276,7 +270,7 @@ button.active {
 
 .comparison-city-bloc {
   border-radius: 12px;
-  border: 1px solid @borders;
+  border: 1px solid @theme_border_color;
 }
 
 .comparison-bloc-header {
@@ -330,18 +324,18 @@ button.active {
 /* ===== Menu sandwich (PopoverMenu avec flèche et arrondi) ===== */
 popover {
   border-radius: 10px;
-  border: 1px solid @borders;
+  border: 1px solid @theme_border_color;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30);
-  background-color: @card_bg_color;
-  color: @fg_color;
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
   padding: 6px;
   margin: 8px;
 }
 
 .on-light-bg popover {
-  background-color: @card_bg_color;
-  color: @fg_color;
-  border-color: @borders;
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
+  border-color: @theme_border_color;
 }
 
 popover menu {
@@ -358,7 +352,7 @@ popover menuitem {
 }
 
 popover menuitem:highlighted {
-  background-color: @accent_bg_color;
+  background-color: @accent_color;
   color: white;
 }
 
@@ -367,7 +361,7 @@ popover menuitem:highlighted {
 }
 
 .on-light-bg popover menuitem:highlighted {
-  background-color: @accent_bg_color;
+  background-color: @accent_color;
   color: white;
 }
 
@@ -398,7 +392,7 @@ popover menuitem:highlighted {
 
 #btn_previsions_sidebar.active,
 #btn_route_sidebar.active {
-  background-color: @accent_bg_color;
+  background-color: @accent_color;
   color: white;
 }
 
@@ -409,17 +403,17 @@ popover menuitem:highlighted {
 
 .on-light-bg #btn_previsions_sidebar.active,
 .on-light-bg #btn_route_sidebar.active {
-  background-color: @accent_bg_color;
+  background-color: @accent_color;
   color: white;
 }
 
 /* ===== Bulle hover météo sur carte OSM (intégrée GTK4) ===== */
 popover.route-hover-popover {
   border-radius: 10px;
-  border: 1px solid @borders;
+  border: 1px solid @theme_border_color;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30);
-  background-color: @card_bg_color;
-  color: @fg_color;
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
   padding: 0;
   margin: 4px;
 }
@@ -448,10 +442,10 @@ popover.route-hover-popover label.dim-label {
 /* ===== Popup détail quotidien (graphique horaire) ===== */
 popover.day-detail-popover {
   border-radius: 10px;
-  border: 1px solid @borders;
+  border: 1px solid @theme_border_color;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-  background-color: @card_bg_color;
-  color: @fg_color;
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
   padding: 0;
   margin: 4px;
 }
