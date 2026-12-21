@@ -1103,7 +1103,12 @@ class GnomyWindow:
         arrow = Gtk.Button()
         arrow.add_css_class("comparison-arrow")
         arrow.set_tooltip_text("Afficher / masquer l'arborescence")
-        arrow.set_child(Gtk.Arrow(arrow_type=Gtk.ArrowType.DOWN, shadow_type=Gtk.ShadowType.NONE))
+        arrow.set_valign(Gtk.Align.CENTER)
+        arrow.set_halign(Gtk.Align.START)
+        arrow.set_size_request(24, 24)
+        arrow_icon = Gtk.Image.new_from_icon_name("pan-down-symbolic")
+        arrow_icon.set_pixel_size(14)
+        arrow.set_child(arrow_icon)
         arrow.connect("clicked", lambda _b, p=pos: self._toggle_tree(p))
 
         name_label = Gtk.Label(label=name, xalign=0, ellipsize=2)
@@ -1154,9 +1159,9 @@ class GnomyWindow:
         visible = tree.get_visible()
         tree.set_visible(not visible)
         arrow_child = arrow.get_child()
-        if isinstance(arrow_child, Gtk.Arrow):
-            arrow_child.set_arrow_type(
-                Gtk.ArrowType.DOWN if not visible else Gtk.ArrowType.UP)
+        if isinstance(arrow_child, Gtk.Image):
+            arrow_child.set_from_icon_name(
+                "pan-down-symbolic" if not visible else "pan-up-symbolic")
 
     def _select_tab(self, pos: int, key: str) -> None:
         """Sélectionne un onglet pour une ville de la comparaison."""
