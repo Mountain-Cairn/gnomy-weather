@@ -9,6 +9,12 @@
 - **Bouton Fermer** sur l'écran itinéraire (icône `window-close-symbolic`).
 - **Menu sandwich** : `Gtk.PopoverMenu` avec flèche, coins arrondis et ombre portée.
 
+### Corrigé
+- **Glisser-déposer villes** : `Gtk.DropController` (inexistant en GTK4) remplacé par `Gtk.DropTarget` avec contenu `text/plain;charset=utf-8`.
+- **CSS invalide** : suppression des deux `overflow: hidden` qui vidaient la liste des villes.
+- **Bouton "Calculer l'itinéraire"** ajouté (manquant dans le .ui).
+- **Carte OSM** : le panel météo ne supplante plus la carte ; une bulle suit la souris sur l'itinéraire (`Gtk.Popover` + `Gtk.EventControllerMotion`).
+
 ## [v1.7.0] — 2026-12-20
 
 ### Ajouté

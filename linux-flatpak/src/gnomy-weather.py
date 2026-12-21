@@ -256,6 +256,24 @@ class GnomyWindow:
                 lbl.add_css_class("dim-label")
                 self.route_map_placeholder.append(lbl)
 
+        # ---- Bulle météo qui suit la souris sur la carte OSM -----------
+        # Pas d'écran météo qui supplante la carte : juste une bulle au survol.
+        self.route_weather_panel = builder.get_object("route_weather_panel")
+        if self.route_weather_panel is not None:
+            self.route_weather_panel.set_visible(False)
+
+        self._route_hover_popover = Gtk.Popover()
+        self._route_hover_popover.set_parent(self.route_map_placeholder)
+        self._route_hover_label = Gtk.Label(label="")
+        self._route_hover_popover.set_child(self._route_hover_label)
+        self._route_hover_popover.set_position(Gtk.PositionType.TOP)
+        self._route_hover_popover.set_visible(False)
+
+        if self.route_map is not None:
+            motion = Gtk.EventControllerMotion()
+            motion.connect("motion", self._on_map_motion)
+            self.route_map.add_controller(motion)
+
         self._load_css()
         self._setup_chips()
         self._setup_buttons()
@@ -603,6 +621,20 @@ class GnomyWindow:
         elif event == 3:  # FINISHED fallback
             self._route_map_ready = True
 
+    def _on_map_motion(self, _controller, x: float, y: float) -> None:
+        """Bulle qui suit la souris sur la carte OSM (pas d'écran météo supplantant la carte)."""
+        label = f"{x:.0f}, {y:.0f}"
+        self._route_hover_label.set_text(label)
+        rect = Gdk.Rectangle()
+        rect.x = int(x)
+        rect.y = int(y)
+        rect.width = 1
+        rect.height = 1
+        self._route_hover_popover.set_pointing_to(rect)
+        if not self._route_hover_popover.get_visible():
+            self._route_hover_popover.popup()
+        return False
+
     def _run_route_js(self, script: str) -> None:
         """Exécute un fragment JavaScript sur la carte (feu et oublie)."""
         if self.route_map is None:
@@ -888,9 +920,9 @@ class GnomyWindow:
             drag_source.connect("drag-begin", self._on_drag_begin, i)
             row.add_controller(drag_source)
 
-            drop_controller = Gtk.DropController()
-            drop_controller.connect("drop", self._on_drop, row, i)
-            row.add_controller(drop_controller)
+            drop_target = Gtk.DropTarget.new(str, Gdk.DragAction.MOVE)
+            drop_target.connect("drop", self._on_drop, row, i)
+            row.add_controller(drop_target)
 
             self.city_list.append(row)
             rows.append(row)
@@ -924,13 +956,16 @@ class GnomyWindow:
         self._drag_source_index = index
         source.set_content(Gdk.ContentProvider.new_for_value(
             Gdk.ContentFormats.builder()
-            .add_gtype(int)
+            .add_mime_type("text/plain;charset=utf-8")
             .build(),
-            index,
+            str(index),
         ))
 
-    def _on_drop(self, controller, drop: Gtk.Drop, row, target_index: int) -> bool:
-        source_index = self._drag_source_index
+    def _on_drop(self, target, value, _x, _y, row, target_index: int) -> bool:
+        try:
+            source_index = int(value)
+        except (TypeError, ValueError):
+            return False
         self._drag_source_index = None
         if source_index is None or source_index == target_index:
             return False

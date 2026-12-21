@@ -137,6 +137,15 @@
                             </child>
                           </object>
                         </child>
+                        <!-- Bouton Calculer l'itinéraire -->
+                        <child>
+                          <object class="GtkButton" id="btn_route_calc">
+                            <property name="label">Calculer l'itinéraire</property>
+                            <property name="hexpand">true</property>
+                            <property name="margin-top">8</property>
+                            <property name="valign">center</property>
+                          </object>
+                        </child>
                       </object>
                     </child>
                     <!-- Boutons de switch Prévisions / Itinéraire -->
