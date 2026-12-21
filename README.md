@@ -13,6 +13,9 @@ Application météo de bureau pour Linux, développée en **Python**, **GTK4**
 et **libadwaita**. Elle utilise les données et le géocodage d’Open-Meteo,
 sans clé API.
 
+> [!WARNING]
+> Un Flatpak est prévu, mais seul un AppImage est diponible pour le moment !
+
 <img width="636" height="357" alt="Ss1" src="https://github.com/user-attachments/assets/99a7a686-1b73-42f2-b3d4-6f91e0999fba" />
 
 ---
