@@ -64,7 +64,7 @@ headerbar.content-header.background {
   min-height: 56px;
 }
 .city-row:selected {
-  outline: 2px solid #3d8fd1;
+  outline: 2px solid var(--accent-color);
   outline-offset: -2px;
 }
 .city-row-content {
@@ -106,18 +106,18 @@ headerbar.content-header.background {
 /* ===== Cartes d'itinéraire (départ / arrivée) ===== */
 .route-card {
   border-radius: 10px;
-  border: 1px solid #4d4d4d;
-  background: #2d2d2d;
+  border: 1px solid var(--border-color);
+  background: var(--popover-bg-color);
   padding: 8px 12px;
   margin: 4px 0;
 }
 .route-card:checked,
 .route-card:selected {
-  outline: 2px solid #3d8fd1;
+  outline: 2px solid var(--accent-color);
   outline-offset: -2px;
 }
 .route-card .GtkSeparator {
-  color: #4d4d4d;
+  color: var(--border-color);
 }
 
 .temperature-value {
@@ -203,14 +203,14 @@ headerbar.content-header.background {
 /* Boutons de switcher prévisions / itinéraire dans la sidebar */
 .sidebar-box button.active,
 button.active {
-  background-color: #3d8fd1;
-  color: white;
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
   border-radius: 10px;
 }
 
 /* ===== Vue comparaison ===== */
 .comparison-sidebar {
-  border-right: 1px solid #4d4d4d;
+  border-right: 1px solid var(--border-color);
 }
 
 .comparison-city-card {
@@ -273,8 +273,8 @@ button.active {
 
 .comparison-tree-item:active,
 .comparison-tree-item.active {
-  background-color: #3d8fd1;
-  color: white;
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
 }
 
 .on-light-bg .comparison-tree-item {
@@ -287,7 +287,7 @@ button.active {
 
 .comparison-city-bloc {
   border-radius: 12px;
-  border: 1px solid #4d4d4d;
+  border: 1px solid var(--border-color);
 }
 
 .comparison-bloc-header {
@@ -341,10 +341,10 @@ button.active {
 /* ===== Menu sandwich (PopoverMenu avec flèche et arrondi) ===== */
 popover {
   border-radius: 10px;
-  border: 1px solid #4d4d4d;
+  border: 1px solid var(--border-color);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30);
-  background-color: #2d2d2d;
-  color: #ffffff;
+  background-color: var(--popover-bg-color);
+  color: var(--popover-fg-color);
   padding: 6px;
   margin: 8px;
 }
@@ -369,8 +369,8 @@ popover menuitem {
 }
 
 popover menuitem:highlighted {
-  background-color: #3d8fd1;
-  color: white;
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
 }
 
 .on-light-bg popover menuitem {
@@ -378,8 +378,8 @@ popover menuitem:highlighted {
 }
 
 .on-light-bg popover menuitem:highlighted {
-  background-color: #3d8fd1;
-  color: white;
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
 }
 
 /* ===== Sidebar : conteneurs cachables (villes / itinéraire) ===== */
@@ -409,8 +409,8 @@ popover menuitem:highlighted {
 
 #btn_previsions_sidebar.active,
 #btn_route_sidebar.active {
-  background-color: #3d8fd1;
-  color: white;
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
 }
 
 .on-light-bg #btn_previsions_sidebar,
@@ -420,17 +420,17 @@ popover menuitem:highlighted {
 
 .on-light-bg #btn_previsions_sidebar.active,
 .on-light-bg #btn_route_sidebar.active {
-  background-color: #3d8fd1;
-  color: white;
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
 }
 
 /* ===== Bulle hover météo sur carte OSM (intégrée GTK4) ===== */
 popover.route-hover-popover {
   border-radius: 10px;
-  border: 1px solid #4d4d4d;
+  border: 1px solid var(--border-color);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30);
-  background-color: #2d2d2d;
-  color: #ffffff;
+  background-color: var(--popover-bg-color);
+  color: var(--popover-fg-color);
   padding: 0;
   margin: 4px;
 }
@@ -459,10 +459,10 @@ popover.route-hover-popover label.dim-label {
 /* ===== Popup détail quotidien (graphique horaire) ===== */
 popover.day-detail-popover {
   border-radius: 10px;
-  border: 1px solid #4d4d4d;
+  border: 1px solid var(--border-color);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-  background-color: #2d2d2d;
-  color: #ffffff;
+  background-color: var(--popover-bg-color);
+  color: var(--popover-fg-color);
   padding: 0;
   margin: 4px;
 }

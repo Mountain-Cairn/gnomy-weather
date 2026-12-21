@@ -1559,6 +1559,24 @@ class GnomyWindow:
 
         box.append(header)
 
+        # Hero : même structure que la vue météo d'une ville
+        # (icône, température, condition, sous-ligne, mise à jour).
+        hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        hero.set_hexpand(True)
+        hero.set_vexpand(True)
+        hero_icon = Gtk.Image()
+        hero_icon.set_pixel_size(48)
+        hero_temp = Gtk.Label(label="—", xalign=0.5, justify=Gtk.Justify.CENTER)
+        hero_condition = Gtk.Label(label="—", xalign=0.5, justify=Gtk.Justify.CENTER)
+        hero_sub = Gtk.Label(label="—", xalign=0.5, justify=Gtk.Justify.CENTER, wrap=True)
+        hero_updated = Gtk.Label(label="", xalign=0.5, justify=Gtk.Justify.CENTER)
+        hero.append(hero_icon)
+        hero.append(hero_temp)
+        hero.append(hero_condition)
+        hero.append(hero_sub)
+        hero.append(hero_updated)
+        box.append(hero)
+
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         content.add_css_class("comparison-bloc-content")
         content.set_hexpand(True)
@@ -1572,6 +1590,11 @@ class GnomyWindow:
         box._sub = sub_label  # type: ignore[attr-defined]
         box._content = content  # type: ignore[attr-defined]
         box._pos = pos        # type: ignore[attr-defined]
+        box._hero_icon = hero_icon      # type: ignore[attr-defined]
+        box._hero_temp = hero_temp      # type: ignore[attr-defined]
+        box._hero_condition = hero_condition  # type: ignore[attr-defined]
+        box._hero_sub = hero_sub      # type: ignore[attr-defined]
+        box._hero_updated = hero_updated  # type: ignore[attr-defined]
 
         return box
 
@@ -1642,6 +1665,24 @@ class GnomyWindow:
                     icon.set_from_file(path)
             except Exception:  # noqa: BLE001
                 pass
+            # Hero (même remplissage que la vue météo d'une ville)
+            hero_icon = bloc._hero_icon   # type: ignore[attr-defined]
+            hero_temp = bloc._hero_temp   # type: ignore[attr-defined]
+            hero_condition = bloc._hero_condition   # type: ignore[attr-defined]
+            hero_sub = bloc._hero_sub   # type: ignore[attr-defined]
+            hero_updated = bloc._hero_updated   # type: ignore[attr-defined]
+            _set_weather_image(hero_icon, code, is_day)
+            hero_condition.set_text(
+                weather.weather_label(code) + ("" if is_day else " (nuit)"))
+            feels = weather.format_temp(current.get("apparent_temperature"), self.unit)
+            hero_temp.set_text(temp)
+            daily = forecast.get("daily") or {}
+            tmax = (daily.get("temperature_2m_max") or [None])[0]
+            tmin = (daily.get("temperature_2m_min") or [None])[0]
+            hero_sub.set_text(
+                f"Ressenti {feels} · "
+                f"{weather.format_temp(tmax, self.unit)} / {weather.format_temp(tmin, self.unit)}")
+            hero_updated.set_text(f"Mis à jour à {datetime.now():%H:%M}")
         else:
             sub.set_text("Chargement…")
 
