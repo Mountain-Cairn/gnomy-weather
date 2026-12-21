@@ -119,6 +119,18 @@ class AnimatedBackground:
     def _draw(self, area, cr, width, height, data) -> None:
         if width <= 0 or height <= 0:
             return
+        # Clipping aux angles arrondis (correspond au border-radius des
+        # .city-row / .city-row-content) pour que le fond animé ne déborde
+        # pas des coins des cartes de ville.
+        radius = 12.0
+        cr.new_sub_path()
+        cr.arc(radius, radius, radius, math.pi, 1.5 * math.pi)
+        cr.arc(width - radius, radius, radius, 1.5 * math.pi, 2 * math.pi)
+        cr.arc(width - radius, height - radius, radius, 0, 0.5 * math.pi)
+        cr.arc(radius, height - radius, radius, 0.5 * math.pi, math.pi)
+        cr.close_path()
+        cr.clip()
+
         t = GLib.get_monotonic_time() / 1_000_000.0
         top, bottom = self._palette_now()
         # Adaptation de la couleur du texte à la luminosité du fond

@@ -243,7 +243,6 @@ class GnomyWindow:
         self.btn_route_calc = builder.get_object("btn_route_calc")
         self.btn_route_close = builder.get_object("btn_route_close")
         self.sidebar_switch_box = builder.get_object("sidebar_switch_box")
-        self.btn_sidebar_toggle = builder.get_object("btn_sidebar_toggle")
         self.sidebar_collapsed: bool = False
         self.route_map_placeholder = builder.get_object("route_map_placeholder")
         self.route_weather_list = builder.get_object("route_weather_list")
@@ -446,8 +445,6 @@ class GnomyWindow:
             self.btn_route_calc.connect("clicked", lambda *_: self._on_route_calc())
         if self.btn_route_close is not None:
             self.btn_route_close.connect("clicked", lambda *_: self.app.quit())
-        if self.btn_sidebar_toggle is not None:
-            self.btn_sidebar_toggle.connect("clicked", lambda *_: self._toggle_sidebar())
         if self.btn_map_zoom_in is not None:
             self.btn_map_zoom_in.connect("clicked", lambda *_: self._map_zoom_in())
         if self.btn_map_zoom_out is not None:
@@ -492,8 +489,6 @@ class GnomyWindow:
         self.route_box.set_visible(False)
         self.sidebar_switch_box.set_visible(False)
         self._stop_mouse_poll()
-        if self.btn_sidebar_toggle is not None:
-            self.btn_sidebar_toggle.set_visible(False)
         if self.btn_refresh is not None:
             self.btn_refresh.set_visible(False)
         if getattr(self, "btn_menu_content", None) is not None:
@@ -514,9 +509,6 @@ class GnomyWindow:
         self.route_box.set_visible(False)
         self.sidebar_switch_box.set_visible(True)
         self._stop_mouse_poll()
-        self._update_sidebar_toggle_icon()
-        if self.btn_sidebar_toggle is not None:
-            self.btn_sidebar_toggle.set_visible(True)
         if self.btn_refresh is not None:
             self.btn_refresh.set_visible(True)
         if getattr(self, "btn_menu_content", None) is not None:
@@ -539,9 +531,6 @@ class GnomyWindow:
         self.route_box.set_visible(False)
         self.sidebar_switch_box.set_visible(True)
         self._stop_mouse_poll()
-        self._update_sidebar_toggle_icon()
-        if self.btn_sidebar_toggle is not None:
-            self.btn_sidebar_toggle.set_visible(True)
         if self.btn_refresh is not None:
             self.btn_refresh.set_visible(True)
         if getattr(self, "btn_menu_content", None) is not None:
@@ -562,9 +551,6 @@ class GnomyWindow:
         self.city_scrolled.set_visible(False)
         self.route_box.set_visible(True)
         self.sidebar_switch_box.set_visible(True)
-        self._update_sidebar_toggle_icon()
-        if self.btn_sidebar_toggle is not None:
-            self.btn_sidebar_toggle.set_visible(True)
         if self.btn_refresh is not None:
             self.btn_refresh.set_visible(False)
         if getattr(self, "btn_menu_content", None) is not None:
@@ -607,23 +593,6 @@ class GnomyWindow:
 
         self._get_mouse_pos(on_pos)
         return True  # continuer le timer
-
-    def _toggle_sidebar(self) -> None:
-        """Bascule la sidebar entre collapsé et déployé."""
-        self.sidebar_collapsed = not self.sidebar_collapsed
-        self.split_view.set_collapsed(self.sidebar_collapsed)
-        self._update_sidebar_toggle_icon()
-
-    def _update_sidebar_toggle_icon(self) -> None:
-        """Met à jour l'icône du bouton de collapsement selon l'état."""
-        if self.btn_sidebar_toggle is None:
-            return
-        if self.sidebar_collapsed:
-            self.btn_sidebar_toggle.set_icon_name("go-next-symbolic")
-            self.btn_sidebar_toggle.set_tooltip_text("Déplier la barre latérale")
-        else:
-            self.btn_sidebar_toggle.set_icon_name("go-previous-symbolic")
-            self.btn_sidebar_toggle.set_tooltip_text("Réduire la barre latérale")
 
     def _update_sidebar_buttons_state(self) -> None:
         """Met à jour la classe CSS 'active' sur les boutons de la sidebar selon la page courante."""
@@ -1165,9 +1134,15 @@ class GnomyWindow:
             "latitude": float(place["latitude"]),
             "longitude": float(place["longitude"]),
         }
+        name_key = normalized["name"].strip().lower()
         for i, existing in enumerate(self.places):
+            # Même ville par coordonnées (tolérance ~1 km)
             if (abs(existing["latitude"] - normalized["latitude"]) < 0.01
                     and abs(existing["longitude"] - normalized["longitude"]) < 0.01):
+                self.current_index = i
+                break
+            # Même nom de ville (insensible à la casse)
+            if existing.get("name", "").strip().lower() == name_key:
                 self.current_index = i
                 break
         else:
@@ -1451,6 +1426,7 @@ class GnomyWindow:
         sub_label.add_css_class("dim-label")
         sub_label.set_hexpand(True)
 
+        header.append(arrow)
         header.append(name_label)
         header.append(sub_label)
         box.append(header)
