@@ -11,33 +11,16 @@ Application météo de bureau pour Linux, développée en **Python**, **GTK4**
 et **libadwaita**. Elle utilise les données et le géocodage d’Open-Meteo,
 sans clé API.
 
-Ce dépôt contient l’application GTK4 ainsi que ses paquets **Flatpak** et
-**AppImage**.
+<img width="636" height="357" alt="Ss1" src="https://github.com/user-attachments/assets/99a7a686-1b73-42f2-b3d4-6f91e0999fba" />
 
-## Lancer depuis les sources
+---
 
-Sur une distribution avec GTK4, libadwaita et PyGObject installés :
+<img width="622" height="349" alt="Ss2" src="https://github.com/user-attachments/assets/89788715-bb9d-450e-98e5-b325487f5052" />
 
-```sh
-cd linux-flatpak/src
-python3 gnomy-weather.py
-```
+---
+<img width="627" height="353" alt="Ss3" src="https://github.com/user-attachments/assets/bcca1853-8ba6-419e-ab38-9e83cafe5f34" />
 
-## Construire
-
-Les scripts et instructions de construction sont dans
-[`linux-flatpak/README.md`](linux-flatpak/README.md).
-
-```sh
-cd linux-flatpak
-./build.sh
-```
-
-## Tests
-
-```sh
-python3 -m unittest discover -s linux-flatpak/tests -v
-```
+###
 
 ## Licence
 
