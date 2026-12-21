@@ -403,3 +403,35 @@ popover menuitem:highlighted {
   background-color: @accent_bg_color;
   color: white;
 }
+
+/* ===== Bulle hover météo sur carte OSM (intégrée GTK4) ===== */
+popover.route-hover-popover {
+  border-radius: 10px;
+  border: 1px solid @borders;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30);
+  background-color: @card_bg_color;
+  color: #ffffff;
+  padding: 0;
+  margin: 4px;
+}
+
+.on-light-bg popover.route-hover-popover {
+  background-color: #ffffff;
+  color: #16233c;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+popover.route-hover-popover Gtk.Box {
+  padding: 8px;
+}
+
+popover.route-hover-popover label.subtitle-1 {
+  font-size: 11pt;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+popover.route-hover-popover label.dim-label {
+  font-size: 9pt;
+  margin-top: 1px;
+}

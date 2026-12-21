@@ -14,9 +14,10 @@ import math
 import os
 import sys
 import threading
+import time
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 # weather.py vit à côté de ce script (dev) ou dans /app/bin (Flatpak)
@@ -160,6 +161,11 @@ class GnomyWindow:
         self._drag_source_index: int | None = None
         self._comparison_page = None
         self._comparison_panels: list[dict] = []
+        # ---- Hover souris sur la carte OSM (bulle météo compacte) ----
+        self._route_hover_popover = None
+        self._route_hover_label = None
+        self._last_hover_pos: tuple[float, float] | None = None
+        self._last_hover_update: float = 0.0
         # Premiere recherche : ecran d'accueil plein cadre, sidebar masquee.
         # Les configurations existantes (deja des villes) sont considérées
         # comme migrees : l'accueil ne se montre qu'une seule fois.
@@ -256,16 +262,15 @@ class GnomyWindow:
                 lbl.add_css_class("dim-label")
                 self.route_map_placeholder.append(lbl)
 
-        # ---- Bulle météo qui suit la souris sur la carte OSM -----------
+        # ---- Bulle météo compacte qui suit la souris sur la carte OSM -----
         # Pas d'écran météo qui supplante la carte : juste une bulle au survol.
         self.route_weather_panel = builder.get_object("route_weather_panel")
         if self.route_weather_panel is not None:
             self.route_weather_panel.set_visible(False)
 
         self._route_hover_popover = Gtk.Popover()
+        self._route_hover_popover.add_css_class("route-hover-popover")
         self._route_hover_popover.set_parent(self.route_map_placeholder)
-        self._route_hover_label = Gtk.Label(label="")
-        self._route_hover_popover.set_child(self._route_hover_label)
         self._route_hover_popover.set_position(Gtk.PositionType.TOP)
         self._route_hover_popover.set_visible(False)
 
@@ -622,9 +627,27 @@ class GnomyWindow:
             self._route_map_ready = True
 
     def _on_map_motion(self, _controller, x: float, y: float) -> None:
-        """Bulle qui suit la souris sur la carte OSM (pas d'écran météo supplantant la carte)."""
-        label = f"{x:.0f}, {y:.0f}"
-        self._route_hover_label.set_text(label)
+        """Bulle météo compacte qui suit la souris sur la carte OSM."""
+        now = time.monotonic()
+        if now - self._last_hover_update < 1.5:
+            return
+        self._last_hover_update = now
+
+        if self.route_map is None or self._route_hover_popover is None:
+            return
+
+        # Récupère la position géographique de la souris via JavaScript
+        def on_pos(lat, lon):
+            if lat is None or lon is None:
+                return
+            if self._last_hover_pos == (lat, lon):
+                return
+            self._last_hover_pos = (lat, lon)
+            self._fetch_hover_weather(lat, lon, x, y)
+
+        self._get_mouse_pos(on_pos)
+
+        # Positionne immédiatement la bulle au curseur (apparaît avant les données)
         rect = Gdk.Rectangle()
         rect.x = int(x)
         rect.y = int(y)
@@ -634,6 +657,170 @@ class GnomyWindow:
         if not self._route_hover_popover.get_visible():
             self._route_hover_popover.popup()
         return False
+
+    def _get_mouse_pos(self, callback) -> None:
+        """Récupère lat/lon de la souris via JavaScript (asynchrone)."""
+        if self.route_map is None:
+            callback(None, None)
+            return
+
+        def on_js_result(webview, async_result, user_data):
+            try:
+                js_result = webview.evaluate_javascript_finish(async_result)
+                js_value = js_result.get_js_value()
+                pos_str = js_value.to_string() if js_value else "{}"
+                pos = json.loads(pos_str) if pos_str else {}
+                callback(pos.get("lat"), pos.get("lon"))
+            except Exception:  # noqa: BLE001
+                callback(None, None)
+
+        try:
+            self.route_map.evaluate_javascript(
+                "window.gnomyRoute.getMousePos();",
+                -1, None, None, on_js_result, None,
+            )
+        except Exception:  # noqa: BLE001
+            callback(None, None)
+
+    def _fetch_hover_weather(self, lat: float, lon: float, x: float, y: float) -> None:
+        """Récupère météo + altitude + pluie récente pour la position souris."""
+
+        def worker():
+            forecast = None
+            try:
+                params = {
+                    "latitude": lat,
+                    "longitude": lon,
+                    "current": "temperature_2m,weather_code,precipitation",
+                    "timezone": "auto",
+                }
+                url = (
+                    "https://api.open-meteo.com/v1/forecast?"
+                    + urllib.parse.urlencode(params)
+                )
+                with urllib.request.urlopen(url, timeout=10) as resp:
+                    forecast = json.loads(resp.read().decode("utf-8"))
+            except Exception:  # noqa: BLE001
+                pass
+
+            elevation = None
+            try:
+                url = (
+                    "https://elevation-api.open-meteo.com/v1/elevation?"
+                    f"latitude={lat}&longitude={lon}"
+                )
+                with urllib.request.urlopen(url, timeout=10) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    elevation = data.get("elevation", [None])[0]
+            except Exception:  # noqa: BLE001
+                pass
+
+            rain_info = None
+            try:
+                end = datetime.now()
+                start = end - timedelta(hours=6)
+                params = {
+                    "latitude": lat,
+                    "longitude": lon,
+                    "start_date": start.strftime("%Y-%m-%d"),
+                    "end_date": end.strftime("%Y-%m-%d"),
+                    "hourly": "precipitation",
+                    "timezone": "auto",
+                }
+                url = (
+                    "https://archive-api.open-meteo.com/v1/archive?"
+                    + urllib.parse.urlencode(params)
+                )
+                with urllib.request.urlopen(url, timeout=10) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    hourly = data.get("hourly", {})
+                    times = hourly.get("time", [])
+                    precip = hourly.get("precipitation", [])
+                    # Dernière précipitation non nulle
+                    for i in range(len(times) - 1, -1, -1):
+                        if precip[i] and precip[i] > 0:
+                            rain_info = (times[i], precip[i])
+                            break
+            except Exception:  # noqa: BLE001
+                pass
+
+            GLib.idle_add(
+                self._update_hover_bubble,
+                lat, lon, forecast, elevation, rain_info, x, y,
+            )
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _update_hover_bubble(
+        self, lat, lon, forecast, elevation, rain_info, x, y
+    ) -> None:
+        """Met à jour le contenu de la bulle hover avec les infos météo (compacte)."""
+        if self._route_hover_popover is None:
+            return
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.set_margin_top(6)
+        box.set_margin_bottom(6)
+        box.set_margin_start(8)
+        box.set_margin_end(8)
+
+        # Ligne 1 : icône + température
+        line1 = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        line1.set_valign(Gtk.Align.CENTER)
+
+        icon = Gtk.Image()
+        icon.set_pixel_size(16)
+        line1.append(icon)
+
+        temp_label = Gtk.Label(label="— °C", xalign=0)
+        temp_label.add_css_class("subtitle-1")
+        line1.append(temp_label)
+
+        box.append(line1)
+
+        # Ligne 2 : pluie (si applicable)
+        rain_label = Gtk.Label(label="", xalign=0)
+        rain_label.set_css_classes(["dim-label"])
+        box.append(rain_label)
+
+        # Ligne 3 : altitude
+        alt_label = Gtk.Label(label="", xalign=0)
+        alt_label.set_css_classes(["dim-label"])
+        box.append(alt_label)
+
+        # Remplir les données
+        if forecast:
+            current = forecast.get("current", {})
+            temp = current.get("temperature_2m")
+            code = current.get("weather_code", 3)
+            precip = current.get("precipitation", 0)
+
+            if temp is not None:
+                temp_label.set_text(
+                    f"{weather.format_temp(temp, self.unit)}"
+                )
+
+            is_day = bool(current.get("is_day", 1))
+            path = weather_icon_path(code, is_day)
+            if path:
+                icon.set_from_file(path)
+
+            if precip and precip > 0:
+                rain_label.set_text(
+                    f"Pluie : {precip:.1f} mm/h (maintenant)"
+                )
+            elif rain_info:
+                time_str, amount = rain_info
+                rain_label.set_text(
+                    f"Pluie : {amount:.1f} mm à {time_str[11:16]}"
+                )
+
+        if elevation is not None:
+            alt_label.set_text(f"Altitude : {elevation:.0f} m")
+
+        self._route_hover_popover.set_child(box)
+        if not self._route_hover_popover.get_visible():
+            self._route_hover_popover.popup()
 
     def _run_route_js(self, script: str) -> None:
         """Exécute un fragment JavaScript sur la carte (feu et oublie)."""

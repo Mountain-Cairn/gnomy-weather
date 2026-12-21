@@ -118,6 +118,13 @@
     weatherMarkers.push(marker);
   }
 
+  // Position souris sur la carte (dernière position connue)
+  var __gnomyMousePos = { lat: null, lon: null };
+
+  map.on('mousemove', function (e) {
+    __gnomyMousePos = { lat: e.latlng.lat, lon: e.latlng.lng };
+  });
+
   // Expose functions for Python / WebKit integration
   window.gnomyRoute = {
     setRoute: setRoute,
@@ -139,6 +146,9 @@
           }
         })
         .catch(function (e) { console.error('Search error:', e); });
+    },
+    getMousePos: function () {
+      return JSON.stringify(__gnomyMousePos);
     }
   };
 

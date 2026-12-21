@@ -2,12 +2,16 @@
 
 ## [Non publié]
 
+### Ajouté
+- **Bulle météo hover sur carte OSM** : icône météo, température, pluie récente (quantité + heure) et altitude à la position de la souris, dans un `Gtk.Popover` compact intégré GTK4 (thème clair/sombre, bordure, ombre, typographie adaptée).
+
 ### Modifié
 - **Barre latérale séparée** : les cartes des villes et les champs d'itinéraire sont désormais dans deux conteneurs distincts, affichés exclusivement selon le bouton actif (Prévisions ou Itinéraire).
 - **Itinéraire : 2 lignes côte à côte** — Départ/Arrivée sur une ligne, Date/heure départ et Date/heure arrivée sur l'autre.
 - **Carte OSM plein écran** : suppression des marges sur la page itinéraire, la carte occupe désormais tout l'espace.
 - **Bouton Fermer** sur l'écran itinéraire (icône `window-close-symbolic`).
 - **Menu sandwich** : `Gtk.PopoverMenu` avec flèche, coins arrondis et ombre portée.
+- **Flèche arborescence comparaison** : `Gtk.Image` pan-down/pan-up-symbolic (remplace `Gtk.Arrow` invisible).
 
 ### Corrigé
 - **Glisser-déposer villes** : `Gtk.DropController` (inexistant en GTK4) remplacé par `Gtk.DropTarget` avec contenu `text/plain;charset=utf-8`.
