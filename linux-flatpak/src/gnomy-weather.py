@@ -21,7 +21,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 # weather.py vit à côté de ce script (dev) ou dans /app/bin (Flatpak)
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+# Dans l'AppImage, le lanceur est dans usr/bin/ et les ressources dans usr/lib/gnomy-weather/
+_here = Path(__file__).resolve().parent
+sys.path.insert(0, str(_here))
+sys.path.insert(0, str(_here.parent / "lib" / "gnomy-weather"))
 
 import cairo  # noqa: E402
 import gi
@@ -968,9 +971,9 @@ class GnomyWindow:
         if self.route_map is None:
             return
         try:
-            # WebKitGTK 6.0 (GTK4)
+            # WebKitGTK 6.0 (GTK4) : -1 = longueur automatique (octets)
             if hasattr(self.route_map, "evaluate_javascript"):
-                self.route_map.evaluate_javascript(script, len(script), None, None, None, None, None)
+                self.route_map.evaluate_javascript(script, -1, None, None, None, None, None)
             # WebKit2 (GTK3 API)
             elif hasattr(self.route_map, "run_javascript"):
                 self.route_map.run_javascript(script, None, None, None)
@@ -1624,7 +1627,7 @@ class GnomyWindow:
                 "longitude": lon,
                 "start_date": start.strftime("%Y-%m-%d"),
                 "end_date": end.strftime("%Y-%m-%d"),
-                "daily": "weather_code,precipitation_sum,windspeed_10m_max,winddirection_10m_dominant",
+                "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max,winddirection_10m_dominant",
                 "timezone": "auto",
             }
             url = "https://archive-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode(params)
@@ -2203,10 +2206,11 @@ class GnomyWindow:
             try:
                 result = fn()
             except Exception as exc:  # réseau/API
+                exc_text = str(exc)
                 if on_error is not None:
                     GLib.idle_add(on_error)
                 elif error_msg:
-                    GLib.idle_add(lambda: self._toast(f"{error_msg} ({exc})"))
+                    GLib.idle_add(lambda: self._toast(f"{error_msg} ({exc_text})"))
                 return
             GLib.idle_add(on_done, result)
 

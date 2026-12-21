@@ -244,13 +244,12 @@ button.active {
 }
 
 .comparison-tree {
-  spacing: 0;
+  /* GTK4 : pas de 'spacing' sur GtkBox via CSS ; utilisé par le code Python */
 }
 
 .comparison-tree-item {
   border-radius: 8px;
   padding: 6px 10px;
-  text-align: left;
   color: #ffffff;
 }
 
