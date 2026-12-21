@@ -47,20 +47,27 @@ int main(int argc, char **argv) {
         exe[len] = '\0';
     }
 
-    /* exe = <racine>/usr/bin/gnomy-weather : remonter a la racine */
+    /* exe = <racine>/usr/bin/gnomy-weather : remonter a la racine
+       (3 coupes : /gnomy-weather, /bin, /usr).
+       APPDIR (défini par le runtime AppImage) est prioritaire car plus
+       robuste que le calcul depuis /proc/self/exe. */
     char root[PATH_MAX];
-    strncpy(root, exe, sizeof(root) - 1);
-    root[sizeof(root) - 1] = '\0';
-    char *slash = strrchr(root, '/');
-    if (slash != NULL) {
-        *slash = '\0';
-    }
-    slash = strrchr(root, '/');
-    if (slash != NULL) {
-        *slash = '\0';
-    }
-    if (root[0] == '\0') {
-        strncpy(root, ".", sizeof(root));
+    const char *appdir = getenv("APPDIR");
+    if (appdir != NULL && appdir[0] != '\0') {
+        strncpy(root, appdir, sizeof(root) - 1);
+        root[sizeof(root) - 1] = '\0';
+    } else {
+        strncpy(root, exe, sizeof(root) - 1);
+        root[sizeof(root) - 1] = '\0';
+        for (int i = 0; i < 3; i++) {
+            char *slash = strrchr(root, '/');
+            if (slash != NULL) {
+                *slash = '\0';
+            }
+        }
+        if (root[0] == '\0') {
+            strncpy(root, ".", sizeof(root));
+        }
     }
 
     char script[PATH_MAX], bundled_python[PATH_MAX], home[PATH_MAX];

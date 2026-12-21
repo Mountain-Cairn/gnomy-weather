@@ -3,7 +3,8 @@
 #
 # Prerequis (Ubuntu/Debian) :
 #   sudo apt-get install -y gcc pkg-config libgtk-4-dev libadwaita-1-dev \
-#       python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 librsvg2-bin wget
+#       python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 \
+#       librsvg2-bin wget
 #
 # Produit : dist/org.gnomyweather.GnomyWeather-x86_64.AppImage (+ .sha256)
 # Le telechargement de linuxdeploy est fait automatiquement dans .tools/.
@@ -67,9 +68,9 @@ for pkg in gi cairo; do
     fi
 done
 
-# Typelibs GObject-Introspection necessaires a Gtk/Adw
+# Typelibs GObject-Introspection necessaires a Gtk/Adw/WebKit
 for lib in Gtk-4.0 Adw-1 Gdk-4.0 Gio-2.0 GLib-2.0 GObject-2.0 Pango-1.0 \
-           PangoCairo-1.0 Harfbuzz-0.0 CairoGObject-1.0; do
+           PangoCairo-1.0 Harfbuzz-0.0 CairoGObject-1.0 WebKit-6.0; do
     f=$(find /usr/lib /usr/lib64 -name "$lib.typelib" 2>/dev/null | head -n 1 || true)
     if [ -n "$f" ]; then
         cp "$f" "$APPDIR/usr/lib/girepository-1.0/"
@@ -86,6 +87,17 @@ for d in /usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0 /usr/lib64/gdk-pixbuf-2.0; do
 done
 for d in /usr/lib/x86_64-linux-gnu/gtk-4.0 /usr/lib64/gtk-4.0; do
     if [ -d "$d" ]; then cp -a "$d" "$APPDIR/usr/lib/"; fi
+done
+# Bibliotheques WebKitGTK 6.0 (carte Leaflet) : non liees directement par
+# le lanceur C, donc non embarquées automatiquement par linuxdeploy.
+for lib in libwebkit2gtk-4.0.so.37 libjavascriptcoregtk-4.0.so.18 \
+           libwebkit2gtk-4.0.so libjavascriptcoregtk-4.0.so; do
+    for d in /usr/lib/x86_64-linux-gnu /usr/lib64; do
+        if [ -f "$d/$lib" ]; then
+            mkdir -p "$APPDIR/usr/lib/x86_64-linux-gnu"
+            cp -a "$d/$lib" "$APPDIR/usr/lib/x86_64-linux-gnu/" 2>/dev/null || true
+        fi
+    done
 done
 if [ -d /usr/share/icons/Adwaita ]; then
     mkdir -p "$APPDIR/usr/share/icons/Adwaita"
