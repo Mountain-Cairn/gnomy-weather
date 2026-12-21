@@ -206,6 +206,20 @@ jobs:
           name: GnomyWeather-AppImage-${{ github.ref_name }}
           path: dist/appimage
 
+      - name: Vérifier les fichiers avant la release
+        run: |
+          set -euo pipefail
+          echo "=== Contenu de dist/flatpak ==="
+          ls -lh dist/flatpak/ || true
+          echo "=== Contenu de dist/appimage ==="
+          ls -lh dist/appimage/ || true
+          # Vérifier que les fichiers attendus existent
+          test -f "dist/flatpak/${{ env.APP_ID }}.flatpak" || { echo "ERREUR: .flatpak manquant"; exit 1; }
+          test -f "dist/flatpak/${{ env.APP_ID }}.flatpak.sha256" || { echo "ERREUR: .flatpak.sha256 manquant"; exit 1; }
+          test -f "dist/appimage/${{ env.APP_ID }}-x86_64.AppImage" || { echo "ERREUR: .AppImage manquant"; exit 1; }
+          test -f "dist/appimage/${{ env.APP_ID }}-x86_64.AppImage.sha256" || { echo "ERREUR: .AppImage.sha256 manquant"; exit 1; }
+          echo "Tous les fichiers de release sont présents."
+
       - name: Créer la release GitHub avec Flatpak + AppImage
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
