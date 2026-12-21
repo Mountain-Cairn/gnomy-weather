@@ -65,8 +65,9 @@
                     <property name="orientation">vertical</property>
                     <property name="hexpand">true</property>
                     <property name="vexpand">true</property>
+                    <!-- Cartes des villes (affiché seulement en mode Prévisions) -->
                     <child>
-                      <object class="GtkScrolledWindow">
+                      <object class="GtkScrolledWindow" id="city_scrolled">
                         <property name="hscrollbar-policy">never</property>
                         <property name="vexpand">true</property>
                         <child>
@@ -76,8 +77,9 @@
                         </child>
                       </object>
                     </child>
+                    <!-- Champs itinéraire (affiché seulement en mode Itinéraire) -->
                     <child>
-                      <object class="GtkBox">
+                      <object class="GtkBox" id="route_box">
                         <property name="orientation">vertical</property>
                         <property name="halign">fill</property>
                         <property name="margin-start">12</property>
@@ -88,41 +90,58 @@
                           <object class="GtkLabel">
                             <property name="label">Itinéraire</property>
                             <property name="xalign">0</property>
-                            <property name="margin-bottom">4</property>
+                            <property name="margin-bottom">6</property>
                           </object>
                         </child>
+                        <!-- Ligne 1 : Départ / Arrivée côte à côte -->
                         <child>
-                          <object class="GtkEntry" id="route_start_entry">
-                            <property name="placeholder-text">Départ (ville ou coordonnées)</property>
+                          <object class="GtkBox">
+                            <property name="orientation">horizontal</property>
+                            <property name="spacing">8</property>
                             <property name="hexpand">true</property>
-                            <property name="margin-bottom">4</property>
+                            <child>
+                              <object class="GtkEntry" id="route_start_entry">
+                                <property name="placeholder-text">Départ</property>
+                                <property name="hexpand">true</property>
+                                <property name="valign">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkEntry" id="route_end_entry">
+                                <property name="placeholder-text">Arrivée</property>
+                                <property name="hexpand">true</property>
+                                <property name="valign">center</property>
+                              </object>
+                            </child>
                           </object>
                         </child>
+                        <!-- Ligne 2 : Date/heure départ / Date/heure arrivée côte à côte -->
                         <child>
-                          <object class="GtkEntry" id="route_end_entry">
-                            <property name="placeholder-text">Arrivée (ville ou coordonnées)</property>
+                          <object class="GtkBox">
+                            <property name="orientation">horizontal</property>
+                            <property name="spacing">8</property>
                             <property name="hexpand">true</property>
-                            <property name="margin-bottom">4</property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkEntry" id="route_departure_time_entry">
-                            <property name="placeholder-text">Date/heure départ (ex. 2026-05-20 08:30)</property>
-                            <property name="hexpand">true</property>
-                            <property name="margin-bottom">4</property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkEntry" id="route_arrival_time_entry">
-                            <property name="placeholder-text">Date/heure arrivée (ex. 2026-05-20 12:00)</property>
-                            <property name="hexpand">true</property>
-                            <property name="margin-bottom">8</property>
+                            <child>
+                              <object class="GtkEntry" id="route_departure_time_entry">
+                                <property name="placeholder-text">Date/heure départ</property>
+                                <property name="hexpand">true</property>
+                                <property name="valign">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkEntry" id="route_arrival_time_entry">
+                                <property name="placeholder-text">Date/heure arrivée</property>
+                                <property name="hexpand">true</property>
+                                <property name="valign">center</property>
+                              </object>
+                            </child>
                           </object>
                         </child>
                       </object>
                     </child>
+                    <!-- Boutons de switch Prévisions / Itinéraire -->
                     <child>
-                      <object class="GtkBox">
+                      <object class="GtkBox" id="sidebar_switch_box">
                         <property name="orientation">horizontal</property>
                         <property name="halign">fill</property>
                         <property name="margin-start">12</property>
@@ -624,16 +643,28 @@
                             <property name="orientation">vertical</property>
                             <property name="hexpand">true</property>
                             <property name="vexpand">true</property>
-                            <property name="margin-top">24</property>
-                            <property name="margin-start">24</property>
-                            <property name="margin-end">24</property>
-                            <property name="margin-bottom">24</property>
                             <child>
-                              <object class="GtkLabel">
-                                <property name="label">Itinéraire</property>
-                                <property name="halign">start</property>
-                                <property name="margin-bottom">12</property>
-                                <property name="xalign">0</property>
+                              <object class="GtkBox">
+                                <property name="orientation">horizontal</property>
+                                <property name="hexpand">true</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Itinéraire</property>
+                                    <property name="halign">start</property>
+                                    <property name="margin-bottom">12</property>
+                                    <property name="xalign">0</property>
+                                    <property name="hexpand">true</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkButton" id="btn_route_close">
+                                    <property name="icon-name">window-close-symbolic</property>
+                                    <property name="tooltip-text">Fermer l'application</property>
+                                    <property name="valign">center</property>
+                                    <property name="halign">end</property>
+                                    <property name="css-classes">flat</property>
+                                  </object>
+                                </child>
                               </object>
                             </child>
                             <child>

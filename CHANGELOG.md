@@ -1,5 +1,14 @@
 # Changelog — Gnomy Weather (Linux / Flatpak)
 
+## [Non publié]
+
+### Modifié
+- **Barre latérale séparée** : les cartes des villes et les champs d'itinéraire sont désormais dans deux conteneurs distincts, affichés exclusivement selon le bouton actif (Prévisions ou Itinéraire).
+- **Itinéraire : 2 lignes côte à côte** — Départ/Arrivée sur une ligne, Date/heure départ et Date/heure arrivée sur l'autre.
+- **Carte OSM plein écran** : suppression des marges sur la page itinéraire, la carte occupe désormais tout l'espace.
+- **Bouton Fermer** sur l'écran itinéraire (icône `window-close-symbolic`).
+- **Menu sandwich** : `Gtk.PopoverMenu` avec flèche, coins arrondis et ombre portée.
+
 ## [v1.7.0] — 2026-12-20
 
 ### Ajouté

@@ -213,6 +213,8 @@ class GnomyWindow:
         self.suggestion_list = builder.get_object("suggestion_list")
         self.btn_search = builder.get_object("btn_search_sidebar")
         self.city_list = builder.get_object("city_list")
+        self.city_scrolled = builder.get_object("city_scrolled")
+        self.route_box = builder.get_object("route_box")
         self._sidebar_title = builder.get_object("sidebar_title")
         self.btn_refresh = builder.get_object("btn_refresh")
         self.btn_close = builder.get_object("btn_close")  # peut être absent (bouton fenêtre officiel)
@@ -227,6 +229,7 @@ class GnomyWindow:
         self.route_departure_time_entry = builder.get_object("route_departure_time_entry")
         self.route_arrival_time_entry = builder.get_object("route_arrival_time_entry")
         self.btn_route_calc = builder.get_object("btn_route_calc")
+        self.btn_route_close = builder.get_object("btn_route_close")
         self.route_map_placeholder = builder.get_object("route_map_placeholder")
         self.route_weather_list = builder.get_object("route_weather_list")
         self.btn_map_zoom_in = builder.get_object("btn_map_zoom_in")
@@ -311,10 +314,15 @@ class GnomyWindow:
         menu.append("Rechercher une ville", "app.search")
         menu.append("Fermer la fenêtre", "app.quit")
         menu.append("À propos", "app.about")
+
+        popover = Gtk.PopoverMenu()
+        popover.set_menu_model(menu)
+        popover.set_has_arrow(True)
+
         if self.btn_menu is not None:
-            self.btn_menu.set_menu_model(menu)
+            self.btn_menu.set_popover(popover)
         if getattr(self, "btn_menu_content", None) is not None:
-            self.btn_menu_content.set_menu_model(menu)
+            self.btn_menu_content.set_popover(popover)
 
         def add_action(name, callback):
             action = Gio.SimpleAction.new(name, None)
@@ -393,9 +401,11 @@ class GnomyWindow:
         if self.btn_route_sidebar is not None:
             self.btn_route_sidebar.connect("clicked", lambda *_: self._show_route())
         if self.btn_previsions_sidebar is not None:
-            self.btn_previsions_sidebar.connect("clicked", lambda *_: self._show_welcome())
+            self.btn_previsions_sidebar.connect("clicked", lambda *_: self._show_previsions())
         if self.btn_route_calc is not None:
             self.btn_route_calc.connect("clicked", lambda *_: self._on_route_calc())
+        if self.btn_route_close is not None:
+            self.btn_route_close.connect("clicked", lambda *_: self.app.quit())
         if self.btn_map_zoom_in is not None:
             self.btn_map_zoom_in.connect("clicked", lambda *_: self._map_zoom_in())
         if self.btn_map_zoom_out is not None:
@@ -431,9 +441,12 @@ class GnomyWindow:
 
     def _show_welcome(self) -> None:
         self.warning_banner.set_revealed(False)
-        self.sidebar_page.set_visible(False)
+        self.sidebar_page.set_visible(True)
         self.split_view.set_show_content(True)
         self.split_view.set_collapsed(True)
+        # Accueil : ni villes ni itinéraire dans la sidebar
+        self.city_scrolled.set_visible(False)
+        self.route_box.set_visible(False)
         if self.btn_refresh is not None:
             self.btn_refresh.set_visible(False)
         if getattr(self, "btn_menu_content", None) is not None:
@@ -443,10 +456,33 @@ class GnomyWindow:
         self._update_sidebar_buttons_state()
         self._update_header_title()
 
+    # ---- Navigation vers l'écran de prévisions (cartes villes) -----------
+    def _show_previsions(self) -> None:
+        """Affiche la sidebar villes + la page météo de la ville sélectionnée."""
+        self.sidebar_page.set_visible(True)
+        self.split_view.set_show_content(False)
+        self.split_view.set_collapsed(False)
+        self.city_scrolled.set_visible(True)
+        self.route_box.set_visible(False)
+        if self.btn_refresh is not None:
+            self.btn_refresh.set_visible(True)
+        if getattr(self, "btn_menu_content", None) is not None:
+            self.btn_menu_content.set_visible(False)
+        self._content_header.set_visible(True)
+        self.content_stack.set_visible_child(self._weather_page)
+        self._update_sidebar_buttons_state()
+        self._update_header_title()
+        self.warning_banner.set_revealed(self._has_warning)
+        # Rafraîchir la météo de la ville courante
+        self.data = None
+        self.refresh()
+
     def _show_weather(self) -> None:
         self.sidebar_page.set_visible(True)
         self.split_view.set_show_content(False)
         self.split_view.set_collapsed(False)
+        self.city_scrolled.set_visible(True)
+        self.route_box.set_visible(False)
         if self.btn_refresh is not None:
             self.btn_refresh.set_visible(True)
         if getattr(self, "btn_menu_content", None) is not None:
@@ -463,6 +499,8 @@ class GnomyWindow:
         self.sidebar_page.set_visible(True)
         self.split_view.set_show_content(False)
         self.split_view.set_collapsed(False)
+        self.city_scrolled.set_visible(False)
+        self.route_box.set_visible(True)
         if self.btn_refresh is not None:
             self.btn_refresh.set_visible(False)
         if getattr(self, "btn_menu_content", None) is not None:

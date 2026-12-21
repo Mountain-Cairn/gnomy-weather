@@ -322,3 +322,86 @@ button.active {
 .on-light-bg .comparison-day-temp {
   color: #16233c;
 }
+
+/* ===== Menu sandwich (PopoverMenu avec flèche et arrondi) ===== */
+popover {
+  border-radius: 10px;
+  border: 1px solid @borders;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30);
+  background-color: @card_bg_color;
+  color: #ffffff;
+  padding: 6px;
+}
+
+.on-light-bg popover {
+  background-color: #ffffff;
+  color: #16233c;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+popover menu {
+  border-radius: 8px;
+}
+
+popover menuitem {
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: #ffffff;
+  font-size: 11pt;
+}
+
+popover menuitem:highlighted {
+  background-color: @accent_bg_color;
+  color: white;
+}
+
+.on-light-bg popover menuitem {
+  color: #16233c;
+}
+
+.on-light-bg popover menuitem:highlighted {
+  background-color: @accent_bg_color;
+  color: white;
+}
+
+/* ===== Sidebar : conteneurs cachables (villes / itinéraire) ===== */
+#city_scrolled {
+  margin-top: 6px;
+  margin-start: 8px;
+  margin-end: 8px;
+}
+
+#route_box {
+  margin-top: 6px;
+  margin-start: 8px;
+  margin-end: 8px;
+}
+
+#sidebar_switch_box {
+  margin-top: 8px;
+}
+
+/* Boutons de switch Prévisions / Itinéraire */
+#btn_previsions_sidebar,
+#btn_route_sidebar {
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 10pt;
+}
+
+#btn_previsions_sidebar.active,
+#btn_route_sidebar.active {
+  background-color: @accent_bg_color;
+  color: white;
+}
+
+.on-light-bg #btn_previsions_sidebar,
+.on-light-bg #btn_route_sidebar {
+  color: #16233c;
+}
+
+.on-light-bg #btn_previsions_sidebar.active,
+.on-light-bg #btn_route_sidebar.active {
+  background-color: @accent_bg_color;
+  color: white;
+}
