@@ -66,6 +66,7 @@ En déplaçant deux villes de votre liste l’une vers l’autre avec la souris,
 Le programme propose un thème clair ou un thème sombre, avec un menu pour choisir. Les couleurs du fond s’adaptent à la météo et à la luminosité, et le texte reste toujours lisible. Plusieurs raccourcis au clavier permettent de rafraîchir les données, de rechercher une ville ou de quitter l’application rapidement. Vos réglages et vos villes sont enregistrés pour la prochaine utilisation.
 
 # ET PLUS ENCORE À VENIR !
+###### Toutefois je me concentrerai dans un premier temps à tenter de corriger les problèmes déjà existants avant d'en créer (trop) de nouveaux !
 
 ---
 
