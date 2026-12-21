@@ -157,8 +157,10 @@ class GnomyWindow:
         # ---- Etat de comparaison (glisser une ville sur une autre) ----
         self.comparison_active: bool = False
         self.comparison_places: list[dict] = []  # max 2 villes
-        self.comparison_tab: dict[int, str] = {0: "previsions", 1: "previsions"}
+        self.comparison_tab: str = "previsions"  # onglet partagé par les deux villes
         self._drag_source_index: int | None = None
+        self._day_detail_popover = None
+        self._day_detail_area = None
         self._comparison_page = None
         self._comparison_panels: list[dict] = []
         # ---- Hover souris sur la carte OSM (bulle météo compacte) ----
@@ -1165,7 +1167,7 @@ class GnomyWindow:
     def _enter_comparison(self, idx_a: int, idx_b: int) -> None:
         """Passe en vue comparaison : deux villes côte à côte."""
         self.comparison_places = [self.places[idx_a], self.places[idx_b]]
-        self.comparison_tab = {0: "previsions", 1: "previsions"}
+        self.comparison_tab = "previsions"  # onglet partagé par les deux villes
         self.comparison_active = True
         self._build_comparison_page()
         self.content_stack.set_visible_child_name("comparison_page")
@@ -1231,6 +1233,9 @@ class GnomyWindow:
 
         self._comparison_panels = []
         self._comparison_data = {}  # pos -> {"forecast":..., "history":...}
+
+        # ===== Arborescence partagée (pilote les deux villes en même temps) =====
+        self._build_shared_tree(sidebar)
 
         for pos, place in enumerate(self.comparison_places):
             panel = self._build_city_panel(pos, place)
@@ -1306,64 +1311,104 @@ class GnomyWindow:
         sub_label.add_css_class("dim-label")
         sub_label.set_hexpand(True)
 
-        header.append(arrow)
         header.append(name_label)
         header.append(sub_label)
         box.append(header)
 
-        # Arbre (déroulant) : Prévisions / Carte / Historique
+        box._pos = pos   # type: ignore[attr-defined]
+
+        return box
+
+    # ---- Arborescence partagée (pilote les deux villes en même temps) ----
+
+    def _build_shared_tree(self, parent: Gtk.Widget) -> None:
+        """Construit l'arborescence unique de la comparaison, placée dans la sidebar."""
+        self._shared_tree_visible = False
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        header.set_margin_top(4)
+        header.set_margin_start(8)
+        header.set_margin_end(8)
+        header.set_margin_bottom(4)
+
+        arrow = Gtk.Button()
+        arrow.add_css_class("comparison-arrow")
+        arrow.set_tooltip_text("Afficher / masquer l'arborescence")
+        arrow.set_valign(Gtk.Align.CENTER)
+        arrow.set_halign(Gtk.Align.START)
+        arrow.set_size_request(24, 24)
+        arrow_icon = Gtk.Image.new_from_icon_name("pan-down-symbolic")
+        arrow_icon.set_pixel_size(14)
+        arrow.set_child(arrow_icon)
+        arrow.connect("clicked", lambda _b: self._toggle_shared_tree())
+
+        label = Gtk.Label(label="Vue pour les deux villes", xalign=0)
+        label.add_css_class("city-name")
+
+        header.append(arrow)
+        header.append(label)
+        parent.append(header)
+
         tree = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         tree.add_css_class("comparison-tree")
         tree.set_visible(False)
         tree.set_margin_start(16)
 
-        tab_labels = {"previsions": "Prévisions", "carte": "Carte météo", "historique": "Historique", "climat": "Climat modélisé"}
-        for key, label in (("previsions", "Prévisions"), ("carte", "Carte météo"), ("historique", "Historique"), ("climat", "Climat modélisé")):
+        tab_labels = {
+            "previsions": "Prévisions",
+            "carte": "Carte météo",
+            "historique": "Historique",
+            "climat": "Climat modélisé",
+        }
+        self._shared_tree_buttons = []
+        for key, label in (("previsions", "Prévisions"), ("carte", "Carte météo"),
+                           ("historique", "Historique"), ("climat", "Climat modélisé")):
             btn = Gtk.Button(label=label, xalign=0)
             btn.add_css_class("flat")
             btn.add_css_class("comparison-tree-item")
             btn.set_hexpand(True)
             btn.set_margin_top(2)
             btn.set_margin_bottom(2)
-            if self.comparison_tab.get(pos) == key:
+            if self.comparison_tab == key:
                 btn.add_css_class("active")
-            btn.connect("clicked", lambda _b, p=pos, k=key: self._select_tab(p, k))
+            btn.connect("clicked", lambda _b, k=key: self._select_tab(k))
             tree.append(btn)
+            self._shared_tree_buttons.append(btn)
 
-        box.append(tree)
+        parent.append(tree)
 
-        box._arrow = arrow   # type: ignore[attr-defined]
-        box._tree = tree     # type: ignore[attr-defined]
-        box._pos = pos       # type: ignore[attr-defined]
+        self._shared_tree_arrow = arrow   # type: ignore[attr-defined]
+        self._shared_tree = tree          # type: ignore[attr-defined]
 
-        return box
-
-    def _toggle_tree(self, pos: int) -> None:
-        """Affiche / masque l'arborescence d'une ville dans la sidebar."""
-        panel = self._comparison_panels[pos]
-        tree = panel._tree   # type: ignore[attr-defined]
-        arrow = panel._arrow   # type: ignore[attr-defined]
+    def _toggle_shared_tree(self) -> None:
+        """Affiche / masque l'arborescence partagée."""
+        tree = self._shared_tree   # type: ignore[attr-defined]
+        arrow = self._shared_tree_arrow   # type: ignore[attr-defined]
         visible = tree.get_visible()
         tree.set_visible(not visible)
+        self._shared_tree_visible = not visible
         arrow_child = arrow.get_child()
         if isinstance(arrow_child, Gtk.Image):
             arrow_child.set_from_icon_name(
                 "pan-down-symbolic" if not visible else "pan-up-symbolic")
 
-    def _select_tab(self, pos: int, key: str) -> None:
-        """Sélectionne un onglet pour une ville de la comparaison."""
-        self.comparison_tab[pos] = key
-        tab_labels = {"previsions": "Prévisions", "carte": "Carte météo", "historique": "Historique"}
-        panel = self._comparison_panels[pos]
-        tree = panel._tree   # type: ignore[attr-defined]
-        for child in tree:
-            if isinstance(child, Gtk.Button):
-                active = child.get_label() == tab_labels.get(key, "")
-                if active:
-                    child.add_css_class("active")
-                else:
-                    child.remove_css_class("active")
-        self._render_city_bloc(pos)
+    def _select_tab(self, key: str) -> None:
+        """Sélectionne un onglet partagé pour les deux villes de la comparaison."""
+        self.comparison_tab = key
+        tab_labels = {
+            "previsions": "Prévisions",
+            "carte": "Carte météo",
+            "historique": "Historique",
+            "climat": "Climat modélisé",
+        }
+        for btn in self._shared_tree_buttons:   # type: ignore[attr-defined]
+            active = btn.get_label() == tab_labels.get(key, "")
+            if active:
+                btn.add_css_class("active")
+            else:
+                btn.remove_css_class("active")
+        for pos in range(len(self._comparison_blocs)):
+            self._render_city_bloc(pos)
 
     def _build_city_bloc(self, pos: int) -> Gtk.Widget:
         """Bloc météo d'une ville dans la zone principale (côte à côte)."""
@@ -1428,13 +1473,13 @@ class GnomyWindow:
         threading.Thread(target=worker, daemon=True).start()
 
     def _fetch_history_raw(self, lat: float, lon: float) -> dict | None:
-        """Appelle l'API archive Open-Meteo pour l'historique (7 derniers jours)."""
+        """Appelle l'API archive Open-Meteo pour l'historique (15 derniers jours)."""
         import urllib.request
         import urllib.parse
         import json
         try:
             end = datetime.now()
-            start = datetime.fromordinal(end.toordinal() - 7)
+            start = datetime.fromordinal(end.toordinal() - 15)
             params = {
                 "latitude": lat,
                 "longitude": lon,
@@ -1464,7 +1509,7 @@ class GnomyWindow:
         forecast = data.get("forecast")
         history = data.get("history")
         place = self.comparison_places[pos]
-        tab = self.comparison_tab.get(pos, "previsions")
+        tab = self.comparison_tab  # onglet partagé
 
         # Sous-titre (température actuelle si dispo)
         sub = bloc._sub   # type: ignore[attr-defined]
@@ -1494,7 +1539,7 @@ class GnomyWindow:
             self._render_bloc_climat(content, history)
 
     def _render_bloc_previsions(self, container, forecast: dict | None) -> None:
-        """Affiche les prévisions quotidiennes dans un bloc de comparaison."""
+        """Affiche les prévisions quotidiennes (15 jours) dans un bloc de comparaison."""
         if not forecast:
             container.append(self._label("Prévisions indisponibles.", "dim-label"))
             return
@@ -1503,11 +1548,12 @@ class GnomyWindow:
         codes = daily.get("weather_code") or []
         tmax = daily.get("temperature_2m_max") or []
         tmin = daily.get("temperature_2m_min") or []
-        for i in range(min(7, len(times))):
+        for i in range(min(15, len(times))):
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             row.add_css_class("comparison-day-row")
             row.set_margin_top(2)
             row.set_margin_bottom(2)
+            row.set_valign(Gtk.Align.CENTER)
             day_date = datetime.strptime(times[i], "%Y-%m-%d")
             name = "Aujourd'hui" if i == 0 else WEEKDAYS[(day_date.weekday() + 1) % 7]
             row.append(self._label(name, "comparison-day-name"))
@@ -1515,6 +1561,12 @@ class GnomyWindow:
             hi = weather.format_temp(tmax[i] if i < len(tmax) else None, self.unit)
             lo = weather.format_temp(tmin[i] if i < len(tmin) else None, self.unit)
             row.append(self._label(f"{hi} / {lo}", "comparison-day-temp"))
+
+            # Clic sur la ligne : popup détail quotidien (graphique horaire)
+            click = Gtk.GestureClick()
+            click.connect("pressed", lambda _g, _n, _x, _y, i=i, f=forecast: self._show_day_detail_popover(row, i, f))
+            row.add_controller(click)
+
             container.append(row)
 
     def _weather_image_widget(self, code: int, is_day: bool, size: int = 24) -> Gtk.Image:
@@ -1537,7 +1589,7 @@ class GnomyWindow:
         container.append(label)
 
     def _render_bloc_history(self, container, history: dict | None) -> None:
-        """Affiche l'historique météo (7 derniers jours, archive Open-Meteo)."""
+        """Affiche l'historique météo (15 derniers jours, archive Open-Meteo)."""
         if not history:
             container.append(self._label("Historique indisponible.", "dim-label"))
             return
@@ -1546,11 +1598,12 @@ class GnomyWindow:
         codes = daily.get("weather_code") or []
         tmax = daily.get("temperature_2m_max") or []
         tmin = daily.get("temperature_2m_min") or []
-        for i in range(min(7, len(times))):
+        for i in range(min(15, len(times))):
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             row.add_css_class("comparison-day-row")
             row.set_margin_top(2)
             row.set_margin_bottom(2)
+            row.set_valign(Gtk.Align.CENTER)
             day_date = datetime.strptime(times[i], "%Y-%m-%d")
             name = "Aujourd'hui" if i == 0 else WEEKDAYS[(day_date.weekday() + 1) % 7]
             row.append(self._label(name, "comparison-day-name"))
@@ -1559,6 +1612,137 @@ class GnomyWindow:
             lo = weather.format_temp(tmin[i] if i < len(tmin) else None, self.unit)
             row.append(self._label(f"{hi} / {lo}", "comparison-day-temp"))
             container.append(row)
+
+    # ---- Popup détail quotidien (graphique horaire) -----------------------
+
+    def _show_day_detail_popover(self, row: Gtk.Widget, day_index: int,
+                                 forecast: dict | None) -> None:
+        """Ouvre une bulle avec le graphique horaire des températures pour un jour."""
+        if not forecast:
+            return
+        daily = forecast.get("daily") or {}
+        times = daily.get("time") or []
+        if day_index >= len(times):
+            return
+        day_date_str = times[day_index]
+
+        # Filtrer les données horaires pour ce jour
+        hourly = forecast.get("hourly") or {}
+        hourly_times = hourly.get("time") or []
+        hourly_temps = hourly.get("temperature_2m") or []
+        day_temps: list[tuple[int, float | None]] = []
+        for ht, tp in zip(hourly_times, hourly_temps):
+            if ht.startswith(day_date_str):
+                try:
+                    hour = int(ht.split("T")[1].split(":")[0])
+                except Exception:
+                    hour = 0
+                day_temps.append((hour, tp))
+
+        if not day_temps:
+            return
+
+        # Créer / réutiliser le popover
+        if self._day_detail_popover is None:
+            self._day_detail_popover = Gtk.Popover()
+            self._day_detail_popover.add_css_class("day-detail-popover")
+            self._day_detail_popover.set_position(Gtk.PositionType.BOTTOM)
+            self._day_detail_popover.set_parent(row)
+            self._day_detail_area = Gtk.DrawingArea()
+            self._day_detail_area.set_hexpand(True)
+            self._day_detail_area.set_vexpand(True)
+            self._day_detail_area.set_size_request(340, 220)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            box.set_margin_top(6)
+            box.set_margin_bottom(6)
+            box.set_margin_start(8)
+            box.set_margin_end(8)
+            title = Gtk.Label(label=day_date_str, xalign=0)
+            title.add_css_class("title")
+            box.append(title)
+            box.append(self._day_detail_area)
+            self._day_detail_popover.set_child(box)
+        else:
+            self._day_detail_popover.set_parent(row)
+
+        # Redessiner le graphique
+        self._day_detail_area.set_draw_func(self._draw_day_graph, day_temps)
+        self._day_detail_area.queue_draw()
+
+        if not self._day_detail_popover.get_visible():
+            self._day_detail_popover.popup()
+
+    def _draw_day_graph(self, area: Gtk.DrawingArea, cr, width: int,
+                        height: int, day_temps: list[tuple[int, float | None]]) -> None:
+        """Dessine le graphique horaire des températures pour un jour (Cairo)."""
+        import math
+        padding = 36
+        top = 24
+        bottom = height - 30
+        left = padding
+        right = width - padding
+
+        # Données valides
+        points = [(h, t) for h, t in day_temps if t is not None]
+        if not points:
+            return
+
+        hours = [p[0] for p in points]
+        temps = [p[1] for p in points]
+        tmin = min(temps)
+        tmax = max(temps)
+        if tmax == tmin:
+            tmax = tmin + 5
+
+        # Axe Y (température)
+        cr.set_source_rgba(0.5, 0.5, 0.5, 0.6)
+        cr.set_line_width(1)
+        cr.select_font_face("Sans", 0, 1)
+        cr.set_font_size(10)
+        for i in range(5):
+            val = tmin + (tmax - tmin) * i / 4
+            y = bottom - (val - tmin) / (tmax - tmin) * (bottom - top)
+            cr.move_to(left - 8, y)
+            cr.show_text(f"{val:.0f}°")
+
+        # Axe X (heures) — toutes les 3h
+        cr.set_source_rgba(0.5, 0.5, 0.5, 0.6)
+        for h in range(0, 24, 3):
+            x = left + h / 23 * (right - left)
+            cr.move_to(x, bottom)
+            cr.line_to(x, bottom + 4)
+            cr.stroke()
+            cr.move_to(x - 6, bottom + 14)
+            cr.show_text(f"{h}h")
+
+        # Ligne de température
+        cr.set_source_rgba(0.2, 0.6, 1.0, 0.9)
+        cr.set_line_width(2.5)
+        cr.set_line_cap(1)  # ROUND
+        first = True
+        for h, t in points:
+            x = left + h / 23 * (right - left)
+            y = bottom - (t - tmin) / (tmax - tmin) * (bottom - top)
+            if first:
+                cr.move_to(x, y)
+                first = False
+            else:
+                cr.line_to(x, y)
+        cr.stroke()
+
+        # Points
+        cr.set_source_rgba(0.2, 0.6, 1.0, 1.0)
+        for h, t in points:
+            x = left + h / 23 * (right - left)
+            y = bottom - (t - tmin) / (tmax - tmin) * (bottom - top)
+            cr.arc(x, y, 3.5, 0, 2 * math.pi)
+            cr.fill()
+
+        # Encadré
+        cr.set_source_rgba(0.3, 0.3, 0.3, 0.4)
+        cr.set_line_width(1)
+        cr.rectangle(left - 2, top - 2, right - left + 4, bottom - top + 4)
+        cr.stroke()
 
     # ---- Climat modélisé : graphique en barres + rose des vents -----------
 

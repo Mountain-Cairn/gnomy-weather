@@ -202,7 +202,7 @@ def fetch_forecast(latitude: float, longitude: float) -> dict:
             "uv_index_max,wind_speed_10m_max"
         ),
         "timezone": "auto",
-        "forecast_days": 7,
+        "forecast_days": 15,
     })
     return _get_json(f"{FORECAST_API}?{params}")
 

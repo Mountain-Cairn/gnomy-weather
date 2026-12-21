@@ -4,6 +4,9 @@
 
 ### Ajouté
 - **Bulle météo hover sur carte OSM** : icône météo, température, pluie récente (quantité + heure) et altitude à la position de la souris, dans un `Gtk.Popover` compact intégré GTK4 (thème clair/sombre, bordure, ombre, typographie adaptée).
+- **Arborescence partagée en comparaison** : une seule arborescence (Prévisions / Carte météo / Historique / Climat modélisé) pilote les deux villes côte à côte en même temps.
+- **Prévisions quotidiennes étendues à 15 jours** (au lieu de 7) dans la comparaison et l'historique.
+- **Popup détail quotidien** : cliquer sur un jour ouvre une bulle avec le graphique horaire des températures (Cairo) pour ce jour.
 
 ### Modifié
 - **Barre latérale séparée** : les cartes des villes et les champs d'itinéraire sont désormais dans deux conteneurs distincts, affichés exclusivement selon le bouton actif (Prévisions ou Itinéraire).

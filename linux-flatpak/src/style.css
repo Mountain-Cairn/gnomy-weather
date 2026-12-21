@@ -435,3 +435,30 @@ popover.route-hover-popover label.dim-label {
   font-size: 9pt;
   margin-top: 1px;
 }
+
+/* ===== Popup détail quotidien (graphique horaire) ===== */
+popover.day-detail-popover {
+  border-radius: 10px;
+  border: 1px solid @borders;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  background-color: @card_bg_color;
+  color: #ffffff;
+  padding: 0;
+  margin: 4px;
+}
+
+.on-light-bg popover.day-detail-popover {
+  background-color: #ffffff;
+  color: #16233c;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+popover.day-detail-popover Gtk.Box {
+  padding: 0;
+}
+
+popover.day-detail-popover label.title {
+  font-size: 11pt;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
