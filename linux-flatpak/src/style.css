@@ -329,6 +329,7 @@ popover {
   background-color: @card_bg_color;
   color: #ffffff;
   padding: 6px;
+  margin: 8px;
 }
 
 .on-light-bg popover {
@@ -339,6 +340,7 @@ popover {
 
 popover menu {
   border-radius: 8px;
+  padding: 4px;
 }
 
 popover menuitem {
@@ -346,6 +348,7 @@ popover menuitem {
   padding: 8px 12px;
   color: #ffffff;
   font-size: 11pt;
+  margin: 2px;
 }
 
 popover menuitem:highlighted {

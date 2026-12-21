@@ -26,9 +26,9 @@
     <child>
       <object class="AdwNavigationSplitView" id="split_view">
         <property name="collapsed">true</property>
-        <property name="sidebar-width-fraction">0.30</property>
-        <property name="min-sidebar-width">260</property>
-        <property name="max-sidebar-width">340</property>
+        <property name="sidebar-width-fraction">0.25</property>
+        <property name="min-sidebar-width">220</property>
+        <property name="max-sidebar-width">280</property>
 
         <!-- ================= Barre laterale ================= -->
         <child type="sidebar">
@@ -89,11 +89,12 @@
                         <child>
                           <object class="GtkLabel">
                             <property name="label">Itinéraire</property>
-                            <property name="xalign">0</property>
+                            <property name="halign">center</property>
                             <property name="margin-bottom">6</property>
+                            <property name="hexpand">true</property>
                           </object>
                         </child>
-                        <!-- Ligne 1 : Départ / Arrivée côte à côte -->
+                        <!-- Ligne 1 : Départ | Date/heure départ (séparateur vertical) -->
                         <child>
                           <object class="GtkBox">
                             <property name="orientation">horizontal</property>
@@ -107,25 +108,39 @@
                               </object>
                             </child>
                             <child>
-                              <object class="GtkEntry" id="route_end_entry">
-                                <property name="placeholder-text">Arrivée</property>
+                              <object class="GtkSeparator">
+                                <property name="orientation">vertical</property>
+                                <property name="valign">center</property>
+                                <property name="hexpand">false</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkEntry" id="route_departure_time_entry">
+                                <property name="placeholder-text">Date/heure départ</property>
                                 <property name="hexpand">true</property>
                                 <property name="valign">center</property>
                               </object>
                             </child>
                           </object>
                         </child>
-                        <!-- Ligne 2 : Date/heure départ / Date/heure arrivée côte à côte -->
+                        <!-- Ligne 2 : Arrivée | Date/heure arrivée (séparateur vertical) -->
                         <child>
                           <object class="GtkBox">
                             <property name="orientation">horizontal</property>
                             <property name="spacing">8</property>
                             <property name="hexpand">true</property>
                             <child>
-                              <object class="GtkEntry" id="route_departure_time_entry">
-                                <property name="placeholder-text">Date/heure départ</property>
+                              <object class="GtkEntry" id="route_end_entry">
+                                <property name="placeholder-text">Arrivée</property>
                                 <property name="hexpand">true</property>
                                 <property name="valign">center</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkSeparator">
+                                <property name="orientation">vertical</property>
+                                <property name="valign">center</property>
+                                <property name="hexpand">false</property>
                               </object>
                             </child>
                             <child>
@@ -148,33 +163,51 @@
                         </child>
                       </object>
                     </child>
-                    <!-- Boutons de switch Prévisions / Itinéraire -->
+                    <!-- Espaceur pour pousser le switcher en bas -->
                     <child>
-                      <object class="GtkBox" id="sidebar_switch_box">
-                        <property name="orientation">horizontal</property>
-                        <property name="halign">fill</property>
-                        <property name="margin-start">12</property>
-                        <property name="margin-end">12</property>
-                        <property name="margin-top">6</property>
-                        <property name="margin-bottom">6</property>
-                        <child>
-                          <object class="GtkButton" id="btn_previsions_sidebar">
-                            <property name="icon-name">object-route-symbolic</property>
-                            <property name="tooltip-text">Prévisions météo</property>
-                            <property name="hexpand">true</property>
-                            <property name="valign">center</property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkButton" id="btn_route_sidebar">
-                            <property name="icon-name">object-route-symbolic</property>
-                            <property name="tooltip-text">Itinéraire et météo le long du parcours</property>
-                            <property name="hexpand">true</property>
-                            <property name="valign">center</property>
-                          </object>
-                        </child>
+                      <object class="GtkBox">
+                        <property name="hexpand">true</property>
+                        <property name="vexpand">true</property>
                       </object>
                     </child>
+                  </object>
+                </child>
+                <!-- Boutons de switch Prévisions / Itinéraire, ancrés en bas de la sidebar -->
+                <child>
+                  <object class="GtkBox" id="sidebar_switch_box">
+                    <property name="orientation">horizontal</property>
+                    <property name="halign">fill</property>
+                    <property name="valign">end</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <property name="margin-top">6</property>
+                    <property name="margin-bottom">12</property>
+                    <child>
+                      <object class="GtkButton" id="btn_previsions_sidebar">
+                        <property name="icon-name">view-sort-symbolic</property>
+                        <property name="tooltip-text">Prévisions météo</property>
+                        <property name="hexpand">true</property>
+                        <property name="valign">center</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="btn_route_sidebar">
+                        <property name="icon-name">map-view-symbolic</property>
+                        <property name="tooltip-text">Itinéraire et météo le long du parcours</property>
+                        <property name="hexpand">true</property>
+                        <property name="valign">center</property>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+                <!-- Bouton collapser / déplier la sidebar -->
+                <child>
+                  <object class="GtkButton" id="btn_sidebar_toggle">
+                    <property name="icon-name">go-previous-symbolic</property>
+                    <property name="tooltip-text">Réduire la barre latérale</property>
+                    <property name="halign">center</property>
+                    <property name="valign">center</property>
+                    <property name="css-classes">flat</property>
                   </object>
                 </child>
               </object>

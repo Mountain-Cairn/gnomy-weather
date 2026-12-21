@@ -3,6 +3,21 @@
 ## [Non publié]
 
 ### Ajouté
+- **Bouton collapser / déplier la sidebar** (icône GTK4 `go-previous/go-next-symbolic`), avec mise à jour automatique de l'icône selon l'état.
+- **Regroupement des champs itinéraire** : Départ + Date/heure départ sur une ligne (séparateur vertical), Arrivée + Date/heure arrivée sur la suivante.
+
+### Modifié
+- **Sidebar resserrée** équivalente à GNOME Files (Nautilus) : `min-sidebar-width` 220 / `max` 280 / fraction 0.25 (et 240px en comparaison).
+- **Itinéraire** : le titre est centré et partage le style des autres écrans.
+
+### Corrigé
+- **Switcher Prévisions/Itinéraire** : icônes corrigées (`view-sort-symbolic`, `map-view-symbolic`) car `object-route-symbolic` n'existe pas en GTK4 ; ancré en bas de la sidebar par un espaceur.
+- **Popover menu sandwich** : marges et padding ajustés pour éviter les angles noirs et améliorer la visibilité de la flèche.
+- **Ajout de points de passage itinéraire** : clic sur la carte OSM ajoute un waypoint et recalcule l'itinéraire via OSMR (avec support multi-waypoints).
+
+## [v1.7.0] — 2026-12-20
+
+### Ajouté
 - **Bulle météo hover sur carte OSM** : icône météo, température, pluie récente (quantité + heure) et altitude à la position de la souris, dans un `Gtk.Popover` compact intégré GTK4 (thème clair/sombre, bordure, ombre, typographie adaptée).
 - **Arborescence partagée en comparaison** : une seule arborescence (Prévisions / Carte météo / Historique / Climat modélisé) pilote les deux villes côte à côte en même temps.
 - **Prévisions quotidiennes étendues à 15 jours** (au lieu de 7) dans la comparaison et l'historique.

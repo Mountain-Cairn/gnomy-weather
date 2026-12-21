@@ -121,8 +121,18 @@
   // Position souris sur la carte (dernière position connue)
   var __gnomyMousePos = { lat: null, lon: null };
 
+  // Dernière position cliquée (pour ajout de point de passage itinéraire)
+  var __lastClickPos = { lat: null, lon: null };
+
+  // Marqueurs de points de passage itinéraire
+  var __waypointMarkers = [];
+
   map.on('mousemove', function (e) {
     __gnomyMousePos = { lat: e.latlng.lat, lon: e.latlng.lng };
+  });
+
+  map.on('click', function (e) {
+    __lastClickPos = { lat: e.latlng.lat, lon: e.latlng.lng };
   });
 
   // Expose functions for Python / WebKit integration
@@ -149,6 +159,18 @@
     },
     getMousePos: function () {
       return JSON.stringify(__gnomyMousePos);
+    },
+    getLastClickPos: function () {
+      return JSON.stringify(__lastClickPos);
+    },
+    addWaypoint: function (lat, lon) {
+      var marker = L.marker([lat, lon]).addTo(map);
+      marker.bindPopup("Point de passage").openPopup();
+      __waypointMarkers.push(marker);
+    },
+    clearWaypoints: function () {
+      __waypointMarkers.forEach(function (m) { map.removeLayer(m); });
+      __waypointMarkers = [];
     }
   };
 

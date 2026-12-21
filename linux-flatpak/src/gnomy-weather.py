@@ -238,6 +238,9 @@ class GnomyWindow:
         self.route_arrival_time_entry = builder.get_object("route_arrival_time_entry")
         self.btn_route_calc = builder.get_object("btn_route_calc")
         self.btn_route_close = builder.get_object("btn_route_close")
+        self.sidebar_switch_box = builder.get_object("sidebar_switch_box")
+        self.btn_sidebar_toggle = builder.get_object("btn_sidebar_toggle")
+        self.sidebar_collapsed: bool = False
         self.route_map_placeholder = builder.get_object("route_map_placeholder")
         self.route_weather_list = builder.get_object("route_weather_list")
         self.btn_map_zoom_in = builder.get_object("btn_map_zoom_in")
@@ -263,6 +266,14 @@ class GnomyWindow:
                 lbl.set_wrap(True)
                 lbl.add_css_class("dim-label")
                 self.route_map_placeholder.append(lbl)
+
+        # ---- Contrôleur de clic sur la carte : ajouter un point de passage --
+        if self.route_map is not None:
+            self._route_waypoints: list[tuple[float, float]] = []
+            click_gesture = Gtk.GestureClick()
+            click_gesture.set_button(0)  # tous les boutons
+            click_gesture.connect("pressed", self._on_map_click)
+            self.route_map.add_controller(click_gesture)
 
         # ---- Bulle météo compacte qui suit la souris sur la carte OSM -----
         # Pas d'écran météo qui supplante la carte : juste une bulle au survol.
@@ -431,6 +442,8 @@ class GnomyWindow:
             self.btn_route_calc.connect("clicked", lambda *_: self._on_route_calc())
         if self.btn_route_close is not None:
             self.btn_route_close.connect("clicked", lambda *_: self.app.quit())
+        if self.btn_sidebar_toggle is not None:
+            self.btn_sidebar_toggle.connect("clicked", lambda *_: self._toggle_sidebar())
         if self.btn_map_zoom_in is not None:
             self.btn_map_zoom_in.connect("clicked", lambda *_: self._map_zoom_in())
         if self.btn_map_zoom_out is not None:
@@ -469,9 +482,13 @@ class GnomyWindow:
         self.sidebar_page.set_visible(True)
         self.split_view.set_show_content(True)
         self.split_view.set_collapsed(True)
-        # Accueil : ni villes ni itinéraire dans la sidebar
+        self.sidebar_collapsed = True
+        # Accueil : ni villes ni itinéraire ni switcher dans la sidebar
         self.city_scrolled.set_visible(False)
         self.route_box.set_visible(False)
+        self.sidebar_switch_box.set_visible(False)
+        if self.btn_sidebar_toggle is not None:
+            self.btn_sidebar_toggle.set_visible(False)
         if self.btn_refresh is not None:
             self.btn_refresh.set_visible(False)
         if getattr(self, "btn_menu_content", None) is not None:
@@ -487,8 +504,13 @@ class GnomyWindow:
         self.sidebar_page.set_visible(True)
         self.split_view.set_show_content(False)
         self.split_view.set_collapsed(False)
+        self.sidebar_collapsed = False
         self.city_scrolled.set_visible(True)
         self.route_box.set_visible(False)
+        self.sidebar_switch_box.set_visible(True)
+        self._update_sidebar_toggle_icon()
+        if self.btn_sidebar_toggle is not None:
+            self.btn_sidebar_toggle.set_visible(True)
         if self.btn_refresh is not None:
             self.btn_refresh.set_visible(True)
         if getattr(self, "btn_menu_content", None) is not None:
@@ -506,8 +528,13 @@ class GnomyWindow:
         self.sidebar_page.set_visible(True)
         self.split_view.set_show_content(False)
         self.split_view.set_collapsed(False)
+        self.sidebar_collapsed = False
         self.city_scrolled.set_visible(True)
         self.route_box.set_visible(False)
+        self.sidebar_switch_box.set_visible(True)
+        self._update_sidebar_toggle_icon()
+        if self.btn_sidebar_toggle is not None:
+            self.btn_sidebar_toggle.set_visible(True)
         if self.btn_refresh is not None:
             self.btn_refresh.set_visible(True)
         if getattr(self, "btn_menu_content", None) is not None:
@@ -524,8 +551,13 @@ class GnomyWindow:
         self.sidebar_page.set_visible(True)
         self.split_view.set_show_content(False)
         self.split_view.set_collapsed(False)
+        self.sidebar_collapsed = False
         self.city_scrolled.set_visible(False)
         self.route_box.set_visible(True)
+        self.sidebar_switch_box.set_visible(True)
+        self._update_sidebar_toggle_icon()
+        if self.btn_sidebar_toggle is not None:
+            self.btn_sidebar_toggle.set_visible(True)
         if self.btn_refresh is not None:
             self.btn_refresh.set_visible(False)
         if getattr(self, "btn_menu_content", None) is not None:
@@ -537,6 +569,23 @@ class GnomyWindow:
         except Exception:  # noqa: BLE001
             pass
         self._update_sidebar_buttons_state()
+
+    def _toggle_sidebar(self) -> None:
+        """Bascule la sidebar entre collapsé et déployé."""
+        self.sidebar_collapsed = not self.sidebar_collapsed
+        self.split_view.set_collapsed(self.sidebar_collapsed)
+        self._update_sidebar_toggle_icon()
+
+    def _update_sidebar_toggle_icon(self) -> None:
+        """Met à jour l'icône du bouton de collapsement selon l'état."""
+        if self.btn_sidebar_toggle is None:
+            return
+        if self.sidebar_collapsed:
+            self.btn_sidebar_toggle.set_icon_name("go-next-symbolic")
+            self.btn_sidebar_toggle.set_tooltip_text("Déplier la barre latérale")
+        else:
+            self.btn_sidebar_toggle.set_icon_name("go-previous-symbolic")
+            self.btn_sidebar_toggle.set_tooltip_text("Réduire la barre latérale")
 
     def _update_sidebar_buttons_state(self) -> None:
         """Met à jour la classe CSS 'active' sur les boutons de la sidebar selon la page courante."""
@@ -575,7 +624,8 @@ class GnomyWindow:
                     GLib.idle_add(self._toast, "Impossible de géocoder l'un des lieux.")
                     return
                 (lat1, lon1), (lat2, lon2) = c1, c2
-                route = self._osrm_route(lon1, lat1, lon2, lat2)
+                route = self._osrm_route(lon1, lat1, lon2, lat2,
+                                         getattr(self, "_route_waypoints", []))
                 if not route:
                     GLib.idle_add(self._toast, "Aucun itinéraire trouvé.")
                     return
@@ -603,11 +653,17 @@ class GnomyWindow:
         r = results[0]
         return (float(r["latitude"]), float(r["longitude"]))
 
-    def _osrm_route(self, lon1: float, lat1: float, lon2: float, lat2: float) -> dict | None:
-        """Appelle l'API OSMR pour calculer un itinéraire voiture."""
+    def _osrm_route(self, lon1: float, lat1: float, lon2: float, lat2: float,
+                    waypoints: list[tuple[float, float]] | None = None) -> dict | None:
+        """Appelle l'API OSMR pour calculer un itinéraire voiture, avec waypoints optionnels."""
+        coords = [f"{lon1},{lat1}"]
+        if waypoints:
+            for lat, lon in waypoints:
+                coords.append(f"{lon},{lat}")
+        coords.append(f"{lon2},{lat2}")
         url = (
             f"https://router.project-osrm.org/route/v1/driving/"
-            f"{lon1},{lat1};{lon2},{lat2}"
+            f"{';'.join(coords)}"
             f"?overview=full&geometries=geojson&steps=true"
         )
         req = urllib.request.Request(url, headers={"User-Agent": "gnomy-weather-linux/1.0"})
@@ -617,6 +673,54 @@ class GnomyWindow:
         if not routes:
             return None
         return routes[0]
+
+    def _on_map_click(self, gesture, n_press, x, y) -> None:
+        """Clic sur la carte OSM : ajoute un point de passage et recalcule."""
+        if self.route_map is None:
+            return
+
+        def on_js_result(webview, async_result, user_data):
+            try:
+                js_result = webview.evaluate_javascript_finish(async_result)
+                js_value = js_result.get_js_value()
+                pos_str = js_value.to_string() if js_value else "{}"
+                pos = json.loads(pos_str) if pos_str else {}
+                lat = pos.get("lat")
+                lon = pos.get("lon")
+                if lat is None or lon is None:
+                    return
+                if not hasattr(self, "_route_waypoints"):
+                    self._route_waypoints = []
+                self._route_waypoints.append((float(lat), float(lon)))
+                # Affiche le marqueur dans la carte JS
+                self._run_route_js(f"window.gnomyRoute.addWaypoint({float(lat)}, {float(lon)});")
+                # Recalcule l'itinéraire avec le nouveau waypoint
+                start = self.route_start_entry.get_text().strip()
+                end = self.route_end_entry.get_text().strip()
+                if start and end:
+                    GLib.idle_add(self._recalc_with_waypoints, start, end)
+            except Exception:  # noqa: BLE001
+                pass
+
+        try:
+            self.route_map.evaluate_javascript(
+                "window.gnomyRoute.getLastClickPos();",
+                -1, None, None, on_js_result, None,
+            )
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _recalc_with_waypoints(self, start: str, end: str) -> None:
+        """Recalcule l'itinéraire avec les waypoints actuels."""
+        c1 = self._geocode_place(start)
+        c2 = self._geocode_place(end)
+        if c1 is None or c2 is None:
+            return
+        (lat1, lon1), (lat2, lon2) = c1, c2
+        route = self._osrm_route(lon1, lat1, lon2, lat2,
+                                 getattr(self, "_route_waypoints", []))
+        if route:
+            self._display_route(route, lat1, lon1, lat2, lon2)
 
     def _on_route_map_load_changed(self, webview, event) -> None:
         """La carte Leaflet est chargée : on peut lui envoyer du JavaScript."""
@@ -1197,7 +1301,7 @@ class GnomyWindow:
         # ===== Volet gauche : sidebar avec cartes villes + arbres =====
         sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         sidebar.add_css_class("comparison-sidebar")
-        sidebar.set_size_request(300, -1)
+        sidebar.set_size_request(240, -1)
         sidebar.set_hexpand(False)
         sidebar.set_vexpand(True)
 
