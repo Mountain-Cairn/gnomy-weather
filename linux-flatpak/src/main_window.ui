@@ -210,6 +210,14 @@
                         </object>
                       </property>
                       <child type="end">
+                        <object class="GtkButton" id="btn_close">
+                          <property name="icon-name">window-close-symbolic</property>
+                          <property name="tooltip-text">Fermer l'application</property>
+                          <property name="valign">center</property>
+                          <property name="css-classes">flat</property>
+                        </object>
+                      </child>
+                      <child type="end">
                         <object class="GtkMenuButton" id="btn_menu_content">
                           <property name="icon-name">open-menu-symbolic</property>
                           <property name="tooltip-text">Menu</property>
