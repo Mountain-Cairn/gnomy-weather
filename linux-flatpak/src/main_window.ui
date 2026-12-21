@@ -184,7 +184,7 @@
                     <property name="margin-bottom">12</property>
                     <child>
                       <object class="GtkButton" id="btn_previsions_sidebar">
-                        <property name="icon-name">view-sort-symbolic</property>
+                        <property name="icon-name">view-list-symbolic</property>
                         <property name="tooltip-text">Prévisions météo</property>
                         <property name="hexpand">true</property>
                         <property name="valign">center</property>
@@ -192,7 +192,7 @@
                     </child>
                     <child>
                       <object class="GtkButton" id="btn_route_sidebar">
-                        <property name="icon-name">map-view-symbolic</property>
+                        <property name="icon-name">emblem-map-symbolic</property>
                         <property name="tooltip-text">Itinéraire et météo le long du parcours</property>
                         <property name="hexpand">true</property>
                         <property name="valign">center</property>
@@ -200,22 +200,10 @@
                     </child>
                   </object>
                 </child>
-                <!-- Bouton collapser / déplier la sidebar -->
-                <child>
-                  <object class="GtkButton" id="btn_sidebar_toggle">
-                    <property name="icon-name">go-previous-symbolic</property>
-                    <property name="tooltip-text">Réduire la barre latérale</property>
-                    <property name="halign">center</property>
-                    <property name="valign">center</property>
-                    <property name="css-classes">flat</property>
-                  </object>
-                </child>
               </object>
             </child>
           </object>
         </child>
-
-        <!-- ================= Contenu ================= -->
         <child type="content">
           <object class="AdwNavigationPage" id="content_page">
             <property name="title">Météo</property>
