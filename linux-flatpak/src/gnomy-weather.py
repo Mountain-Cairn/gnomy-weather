@@ -168,6 +168,7 @@ class GnomyWindow:
         self._route_hover_label = None
         self._last_hover_pos: tuple[float, float] | None = None
         self._last_hover_update: float = 0.0
+        self._mouse_poll_timer: int | None = None
         # Premiere recherche : ecran d'accueil plein cadre, sidebar masquee.
         # Les configurations existantes (deja des villes) sont considérées
         # comme migrees : l'accueil ne se montre qu'une seule fois.
@@ -287,10 +288,10 @@ class GnomyWindow:
         self._route_hover_popover.set_position(Gtk.PositionType.TOP)
         self._route_hover_popover.set_visible(False)
 
-        if self.route_map is not None:
+        if self.route_map_placeholder is not None:
             motion = Gtk.EventControllerMotion()
             motion.connect("motion", self._on_map_motion)
-            self.route_map.add_controller(motion)
+            self.route_map_placeholder.add_controller(motion)
 
         self._load_css()
         self._setup_chips()
@@ -487,6 +488,7 @@ class GnomyWindow:
         self.city_scrolled.set_visible(False)
         self.route_box.set_visible(False)
         self.sidebar_switch_box.set_visible(False)
+        self._stop_mouse_poll()
         if self.btn_sidebar_toggle is not None:
             self.btn_sidebar_toggle.set_visible(False)
         if self.btn_refresh is not None:
@@ -508,6 +510,7 @@ class GnomyWindow:
         self.city_scrolled.set_visible(True)
         self.route_box.set_visible(False)
         self.sidebar_switch_box.set_visible(True)
+        self._stop_mouse_poll()
         self._update_sidebar_toggle_icon()
         if self.btn_sidebar_toggle is not None:
             self.btn_sidebar_toggle.set_visible(True)
@@ -532,6 +535,7 @@ class GnomyWindow:
         self.city_scrolled.set_visible(True)
         self.route_box.set_visible(False)
         self.sidebar_switch_box.set_visible(True)
+        self._stop_mouse_poll()
         self._update_sidebar_toggle_icon()
         if self.btn_sidebar_toggle is not None:
             self.btn_sidebar_toggle.set_visible(True)
@@ -569,6 +573,37 @@ class GnomyWindow:
         except Exception:  # noqa: BLE001
             pass
         self._update_sidebar_buttons_state()
+        self._start_mouse_poll()
+
+    def _start_mouse_poll(self) -> None:
+        """Démarre le polling de position souris sur la carte OSM (250 ms)."""
+        self._stop_mouse_poll()
+        if self.route_map is not None:
+            self._mouse_poll_timer = GLib.timeout_add(250, self._poll_mouse_pos)
+
+    def _stop_mouse_poll(self) -> None:
+        """Arrête le polling de position souris."""
+        if self._mouse_poll_timer is not None:
+            GLib.source_remove(self._mouse_poll_timer)
+            self._mouse_poll_timer = None
+
+    def _poll_mouse_pos(self) -> bool:
+        """Lit la position souris via JS et met à jour la bulle hover si besoin."""
+        if self.route_map is None or self._route_hover_popover is None:
+            return False
+
+        def on_pos(lat, lon):
+            if lat is None or lon is None:
+                return
+            if self._last_hover_pos == (lat, lon):
+                return
+            self._last_hover_pos = (lat, lon)
+            # Récupère les coordonnées écran via le contrôleur de mouvement
+            # (le dernier x/y connu n'est pas dispo ici, on utilise 0,0 pour le pointing)
+            self._fetch_hover_weather(lat, lon, 0, 0)
+
+        self._get_mouse_pos(on_pos)
+        return True  # continuer le timer
 
     def _toggle_sidebar(self) -> None:
         """Bascule la sidebar entre collapsé et déployé."""

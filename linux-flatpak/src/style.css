@@ -368,14 +368,14 @@ popover menuitem:highlighted {
 /* ===== Sidebar : conteneurs cachables (villes / itinéraire) ===== */
 #city_scrolled {
   margin-top: 6px;
-  margin-start: 8px;
-  margin-end: 8px;
+  margin-left: 8px;
+  margin-right: 8px;
 }
 
 #route_box {
   margin-top: 6px;
-  margin-start: 8px;
-  margin-end: 8px;
+  margin-left: 8px;
+  margin-right: 8px;
 }
 
 #sidebar_switch_box {
