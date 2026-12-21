@@ -719,8 +719,7 @@ class GnomyWindow:
 
         def on_js_result(webview, async_result, user_data):
             try:
-                js_result = webview.evaluate_javascript_finish(async_result)
-                js_value = js_result.get_js_value()
+                js_value = webview.evaluate_javascript_finish(async_result)
                 pos_str = js_value.to_string() if js_value else "{}"
                 pos = json.loads(pos_str) if pos_str else {}
                 lat = pos.get("lat")
@@ -743,7 +742,7 @@ class GnomyWindow:
         try:
             self.route_map.evaluate_javascript(
                 "window.gnomyRoute.getLastClickPos();",
-                -1, None, None, on_js_result, None,
+                -1, None, None, None, on_js_result, None,
             )
         except Exception:  # noqa: BLE001
             pass
@@ -810,8 +809,7 @@ class GnomyWindow:
 
         def on_js_result(webview, async_result, user_data):
             try:
-                js_result = webview.evaluate_javascript_finish(async_result)
-                js_value = js_result.get_js_value()
+                js_value = webview.evaluate_javascript_finish(async_result)
                 pos_str = js_value.to_string() if js_value else "{}"
                 pos = json.loads(pos_str) if pos_str else {}
                 callback(pos.get("lat"), pos.get("lon"))
@@ -821,7 +819,7 @@ class GnomyWindow:
         try:
             self.route_map.evaluate_javascript(
                 "window.gnomyRoute.getMousePos();",
-                -1, None, None, on_js_result, None,
+                -1, None, None, None, on_js_result, None,
             )
         except Exception:  # noqa: BLE001
             callback(None, None)
