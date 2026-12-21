@@ -191,3 +191,134 @@ button.active {
   color: white;
   border-radius: 10px;
 }
+
+/* ===== Vue comparaison ===== */
+.comparison-sidebar {
+  border-right: 1px solid @borders;
+}
+
+.comparison-city-card {
+  border-radius: 12px;
+  margin: 4px 0;
+}
+
+.comparison-city-header {
+  color: #ffffff;
+}
+
+.comparison-city-header label {
+  color: #ffffff;
+}
+
+.comparison-city-header .dim-label {
+  color: rgba(255, 255, 255, 0.80);
+}
+
+.on-light-bg .comparison-city-header {
+  color: #16233c;
+}
+.on-light-bg .comparison-city-header label {
+  color: #16233c;
+}
+.on-light-bg .comparison-city-header .dim-label {
+  color: rgba(22, 35, 60, 0.72);
+}
+
+.comparison-arrow {
+  border-radius: 6px;
+  padding: 4px;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.comparison-arrow:focus {
+  outline: none;
+}
+
+.comparison-arrow button,
+.comparison-arrow {
+  color: #ffffff;
+}
+
+.on-light-bg .comparison-arrow,
+.on-light-bg .comparison-arrow button {
+  color: #16233c;
+}
+
+.comparison-tree {
+  spacing: 0;
+}
+
+.comparison-tree-item {
+  border-radius: 8px;
+  padding: 6px 10px;
+  text-align: left;
+  color: #ffffff;
+}
+
+.comparison-tree-item:active,
+.comparison-tree-item.active {
+  background-color: @accent_bg_color;
+  color: white;
+}
+
+.on-light-bg .comparison-tree-item {
+  color: #16233c;
+}
+
+.comparison-main {
+  background-color: transparent;
+}
+
+.comparison-city-bloc {
+  border-radius: 12px;
+  border: 1px solid @borders;
+}
+
+.comparison-bloc-header {
+  color: #ffffff;
+}
+
+.comparison-bloc-header label {
+  color: #ffffff;
+}
+
+.comparison-bloc-header .dim-label {
+  color: rgba(255, 255, 255, 0.80);
+}
+
+.on-light-bg .comparison-bloc-header {
+  color: #16233c;
+}
+.on-light-bg .comparison-bloc-header label {
+  color: #16233c;
+}
+.on-light-bg .comparison-bloc-header .dim-label {
+  color: rgba(22, 35, 60, 0.72);
+}
+
+.comparison-bloc-content {
+  color: #ffffff;
+}
+
+.on-light-bg .comparison-bloc-content {
+  color: #16233c;
+}
+
+.comparison-day-row {
+  color: #ffffff;
+}
+
+.comparison-day-name {
+  font-weight: 600;
+}
+
+.comparison-day-temp {
+  font-weight: 700;
+}
+
+.on-light-bg .comparison-day-row,
+.on-light-bg .comparison-day-name,
+.on-light-bg .comparison-day-temp {
+  color: #16233c;
+}

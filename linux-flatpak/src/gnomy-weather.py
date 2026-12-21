@@ -40,7 +40,7 @@ except Exception:
     except Exception:
         _webkit_ns = None
 
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gio, Gdk, GLib, Gtk  # noqa: E402
 
 import weather  # noqa: E402
 from background import AnimatedBackground, _set_on_light, weather_bg_key  # noqa: E402
@@ -153,6 +153,13 @@ class GnomyWindow:
         except (TypeError, ValueError):
             self.current_index = 0
         self.current_index = max(0, min(self.current_index, len(self.places) - 1))
+        # ---- Etat de comparaison (glisser une ville sur une autre) ----
+        self.comparison_active: bool = False
+        self.comparison_places: list[dict] = []  # max 2 villes
+        self.comparison_tab: dict[int, str] = {0: "previsions", 1: "previsions"}
+        self._drag_source_index: int | None = None
+        self._comparison_page = None
+        self._comparison_panels: list[dict] = []
         # Premiere recherche : ecran d'accueil plein cadre, sidebar masquee.
         # Les configurations existantes (deja des villes) sont considérées
         # comme migrees : l'accueil ne se montre qu'une seule fois.
@@ -836,6 +843,17 @@ class GnomyWindow:
             overlay.set_child(area)
             overlay.add_overlay(content)
             row.set_child(overlay)
+
+            # ---- Drag & Drop : ville source -> ville cible (comparaison) ----
+            drag_source = Gtk.DragSource()
+            drag_source.set_actions(Gdk.DragAction.MOVE)
+            drag_source.connect("drag-begin", self._on_drag_begin, i)
+            row.add_controller(drag_source)
+
+            drop_controller = Gtk.DropController()
+            drop_controller.connect("drop", self._on_drop, row, i)
+            row.add_controller(drop_controller)
+
             self.city_list.append(row)
             rows.append(row)
 
@@ -861,6 +879,671 @@ class GnomyWindow:
             )
         if rows and 0 <= self.current_index < len(rows):
             self.city_list.select_row(rows[self.current_index])
+
+    # ---- Drag & Drop : ville sur ville -> comparaison ----------------------
+
+    def _on_drag_begin(self, source, _drag, index: int) -> None:
+        self._drag_source_index = index
+        source.set_content(Gdk.ContentProvider.new_for_value(
+            Gdk.ContentFormats.builder()
+            .add_gtype(int)
+            .build(),
+            index,
+        ))
+
+    def _on_drop(self, controller, drop: Gtk.Drop, row, target_index: int) -> bool:
+        source_index = self._drag_source_index
+        self._drag_source_index = None
+        if source_index is None or source_index == target_index:
+            return False
+        if not (0 <= source_index < len(self.places) and
+                0 <= target_index < len(self.places)):
+            return False
+        self._enter_comparison(source_index, target_index)
+        return True
+
+    def _enter_comparison(self, idx_a: int, idx_b: int) -> None:
+        """Passe en vue comparaison : deux villes côte à côte."""
+        self.comparison_places = [self.places[idx_a], self.places[idx_b]]
+        self.comparison_tab = {0: "previsions", 1: "previsions"}
+        self.comparison_active = True
+        self._build_comparison_page()
+        self.content_stack.set_visible_child_name("comparison_page")
+        self._apply_css_classes()
+
+    def _exit_comparison(self) -> None:
+        """Quitte la comparaison, revient à l'affichage simple."""
+        self.comparison_active = False
+        self.comparison_places = []
+        self.content_stack.set_visible_child_name("weather_page")
+        self._apply_css_classes()
+
+    # ---- Vue comparaison : construction ------------------------------------
+
+    def _build_comparison_page(self) -> None:
+        """Construit la page de comparaison : sidebar (cartes + arbres) + deux blocs côte à côte."""
+        if self._comparison_page is not None:
+            try:
+                self.content_stack.remove(self._comparison_page)
+            except Exception:  # noqa: BLE001
+                pass
+
+        page = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        page.set_hexpand(True)
+        page.set_vexpand(True)
+
+        # ===== Volet gauche : sidebar avec cartes villes + arbres =====
+        sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        sidebar.add_css_class("comparison-sidebar")
+        sidebar.set_size_request(300, -1)
+        sidebar.set_hexpand(False)
+        sidebar.set_vexpand(True)
+
+        # Bouton retour
+        back_btn = Gtk.Button(icon_name="go-previous-symbolic")
+        back_btn.set_tooltip_text("Retour à l'affichage simple")
+        back_btn.add_css_class("flat")
+        back_btn.add_css_class("circular")
+        back_btn.set_valign(Gtk.Align.START)
+        back_btn.set_margin_top(8)
+        back_btn.set_margin_start(8)
+        back_btn.connect("clicked", lambda _b: self._exit_comparison())
+        sidebar.append(back_btn)
+
+        title = Gtk.Label(label="Comparaison", xalign=0)
+        title.add_css_class("title")
+        title.add_css_class("subtitle-1")
+        title.set_margin_top(8)
+        title.set_margin_start(8)
+        title.set_margin_end(8)
+        sidebar.append(title)
+
+        scrolled = Gtk.ScrolledWindow()
+        scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scrolled.set_vexpand(True)
+        scrolled.set_hexpand(True)
+
+        city_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        city_box.set_margin_top(8)
+        city_box.set_margin_start(8)
+        city_box.set_margin_end(8)
+        city_box.set_margin_bottom(8)
+
+        self._comparison_panels = []
+        self._comparison_data = {}  # pos -> {"forecast":..., "history":...}
+
+        for pos, place in enumerate(self.comparison_places):
+            panel = self._build_city_panel(pos, place)
+            city_box.append(panel)
+            self._comparison_panels.append(panel)
+
+        city_box.append(Gtk.Box(hexpand=True, vexpand=True))
+        scrolled.set_child(city_box)
+        sidebar.append(scrolled)
+
+        # ===== Volet droit : deux blocs côte à côte =====
+        main_area = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        main_area.add_css_class("comparison-main")
+        main_area.set_hexpand(True)
+        main_area.set_vexpand(True)
+        main_area.set_margin_top(8)
+        main_area.set_margin_start(8)
+        main_area.set_margin_end(8)
+        main_area.set_margin_bottom(8)
+
+        self._comparison_blocs = []
+        for pos in range(2):
+            bloc = self._build_city_bloc(pos)
+            main_area.append(bloc)
+            self._comparison_blocs.append(bloc)
+
+        page.append(sidebar)
+        page.append(main_area)
+
+        self._comparison_page = page
+        self.content_stack.add_named(page, "comparison_page")
+
+        # Charger les données des deux villes
+        for pos in range(2):
+            self._fetch_comparison_data(pos)
+
+    def _build_city_panel(self, pos: int, place: dict) -> Gtk.Widget:
+        """Carte de ville dans la sidebar avec arbre déroulant (flèche à gauche)."""
+        name = place.get("name") or "Ma position"
+        country = place.get("country") or ""
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        box.add_css_class("comparison-city-card")
+        box.set_margin_top(4)
+        box.set_margin_bottom(4)
+
+        # En-tête de la carte : flèche + nom + pays
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        header.add_css_class("comparison-city-header")
+        header.set_halign(Gtk.Align.FILL)
+        header.set_valign(Gtk.Align.CENTER)
+        header.set_margin_top(4)
+        header.set_margin_bottom(4)
+        header.set_margin_start(4)
+        header.set_margin_end(4)
+
+        arrow = Gtk.Button()
+        arrow.add_css_class("comparison-arrow")
+        arrow.set_tooltip_text("Afficher / masquer l'arborescence")
+        arrow.set_child(Gtk.Arrow(arrow_type=Gtk.ArrowType.DOWN, shadow_type=Gtk.ShadowType.NONE))
+        arrow.connect("clicked", lambda _b, p=pos: self._toggle_tree(p))
+
+        name_label = Gtk.Label(label=name, xalign=0, ellipsize=2)
+        name_label.add_css_class("city-name")
+        name_label.set_hexpand(True)
+
+        sub_label = Gtk.Label(label=country, xalign=0, ellipsize=2)
+        sub_label.add_css_class("dim-label")
+        sub_label.set_hexpand(True)
+
+        header.append(arrow)
+        header.append(name_label)
+        header.append(sub_label)
+        box.append(header)
+
+        # Arbre (déroulant) : Prévisions / Carte / Historique
+        tree = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        tree.add_css_class("comparison-tree")
+        tree.set_visible(False)
+        tree.set_margin_start(16)
+
+        tab_labels = {"previsions": "Prévisions", "carte": "Carte météo", "historique": "Historique", "climat": "Climat modélisé"}
+        for key, label in (("previsions", "Prévisions"), ("carte", "Carte météo"), ("historique", "Historique"), ("climat", "Climat modélisé")):
+            btn = Gtk.Button(label=label, xalign=0)
+            btn.add_css_class("flat")
+            btn.add_css_class("comparison-tree-item")
+            btn.set_hexpand(True)
+            btn.set_margin_top(2)
+            btn.set_margin_bottom(2)
+            if self.comparison_tab.get(pos) == key:
+                btn.add_css_class("active")
+            btn.connect("clicked", lambda _b, p=pos, k=key: self._select_tab(p, k))
+            tree.append(btn)
+
+        box.append(tree)
+
+        box._arrow = arrow   # type: ignore[attr-defined]
+        box._tree = tree     # type: ignore[attr-defined]
+        box._pos = pos       # type: ignore[attr-defined]
+
+        return box
+
+    def _toggle_tree(self, pos: int) -> None:
+        """Affiche / masque l'arborescence d'une ville dans la sidebar."""
+        panel = self._comparison_panels[pos]
+        tree = panel._tree   # type: ignore[attr-defined]
+        arrow = panel._arrow   # type: ignore[attr-defined]
+        visible = tree.get_visible()
+        tree.set_visible(not visible)
+        arrow_child = arrow.get_child()
+        if isinstance(arrow_child, Gtk.Arrow):
+            arrow_child.set_arrow_type(
+                Gtk.ArrowType.DOWN if not visible else Gtk.ArrowType.UP)
+
+    def _select_tab(self, pos: int, key: str) -> None:
+        """Sélectionne un onglet pour une ville de la comparaison."""
+        self.comparison_tab[pos] = key
+        tab_labels = {"previsions": "Prévisions", "carte": "Carte météo", "historique": "Historique"}
+        panel = self._comparison_panels[pos]
+        tree = panel._tree   # type: ignore[attr-defined]
+        for child in tree:
+            if isinstance(child, Gtk.Button):
+                active = child.get_label() == tab_labels.get(key, "")
+                if active:
+                    child.add_css_class("active")
+                else:
+                    child.remove_css_class("active")
+        self._render_city_bloc(pos)
+
+    def _build_city_bloc(self, pos: int) -> Gtk.Widget:
+        """Bloc météo d'une ville dans la zone principale (côte à côte)."""
+        place = self.comparison_places[pos]
+        name = place.get("name") or "Ma position"
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        box.add_css_class("comparison-city-bloc")
+        box.set_hexpand(True)
+        box.set_vexpand(True)
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        header.add_css_class("comparison-bloc-header")
+        header.set_margin_top(4)
+        header.set_margin_start(4)
+        header.set_margin_end(4)
+        header.set_margin_bottom(2)
+
+        icon = Gtk.Image()
+        icon.set_pixel_size(24)
+        header.append(icon)
+
+        name_label = Gtk.Label(label=name, xalign=0, ellipsize=2)
+        name_label.add_css_class("city-name")
+        name_label.set_hexpand(True)
+        header.append(name_label)
+
+        sub_label = Gtk.Label(label="Chargement…", xalign=0, ellipsize=2)
+        sub_label.add_css_class("dim-label")
+        sub_label.set_hexpand(True)
+        header.append(sub_label)
+
+        box.append(header)
+
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        content.add_css_class("comparison-bloc-content")
+        content.set_hexpand(True)
+        content.set_vexpand(True)
+        content.set_margin_start(4)
+        content.set_margin_end(4)
+        content.set_margin_bottom(4)
+        box.append(content)
+
+        box._icon = icon      # type: ignore[attr-defined]
+        box._sub = sub_label  # type: ignore[attr-defined]
+        box._content = content  # type: ignore[attr-defined]
+        box._pos = pos        # type: ignore[attr-defined]
+
+        return box
+
+    def _fetch_comparison_data(self, pos: int) -> None:
+        """Récupère prévisions + historique pour une ville de la comparaison."""
+        place = self.comparison_places[pos]
+        lat = float(place["latitude"])
+        lon = float(place["longitude"])
+
+        def worker():
+            forecast = weather.fetch_forecast(lat, lon)
+            history = self._fetch_history_raw(lat, lon)
+            GLib.idle_add(self._on_comparison_data_loaded, pos, forecast, history)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _fetch_history_raw(self, lat: float, lon: float) -> dict | None:
+        """Appelle l'API archive Open-Meteo pour l'historique (7 derniers jours)."""
+        import urllib.request
+        import urllib.parse
+        import json
+        try:
+            end = datetime.now()
+            start = datetime.fromordinal(end.toordinal() - 7)
+            params = {
+                "latitude": lat,
+                "longitude": lon,
+                "start_date": start.strftime("%Y-%m-%d"),
+                "end_date": end.strftime("%Y-%m-%d"),
+                "daily": "weather_code,precipitation_sum,windspeed_10m_max,winddirection_10m_dominant",
+                "timezone": "auto",
+            }
+            url = "https://archive-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode(params)
+            with urllib.request.urlopen(url, timeout=15) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _on_comparison_data_loaded(self, pos: int, forecast, history) -> None:
+        """Callback quand les données d'une ville de comparaison sont chargées."""
+        self._comparison_data[pos] = {"forecast": forecast, "history": history}
+        self._render_city_bloc(pos)
+
+    def _render_city_bloc(self, pos: int) -> None:
+        """Rend le bloc d'une ville selon l'onglet sélectionné."""
+        bloc = self._comparison_blocs[pos]
+        content = bloc._content   # type: ignore[attr-defined]
+        self._clear(content)
+
+        data = self._comparison_data.get(pos, {})
+        forecast = data.get("forecast")
+        history = data.get("history")
+        place = self.comparison_places[pos]
+        tab = self.comparison_tab.get(pos, "previsions")
+
+        # Sous-titre (température actuelle si dispo)
+        sub = bloc._sub   # type: ignore[attr-defined]
+        icon = bloc._icon   # type: ignore[attr-defined]
+        if forecast:
+            current = forecast.get("current") or {}
+            code = current.get("weather_code", 3)
+            is_day = bool(current.get("is_day", 1))
+            temp = weather.format_temp(current.get("temperature_2m"), self.unit)
+            sub.set_text(f"{temp} • {weather.weather_label(code)}")
+            try:
+                path = weather_icon_path(code, is_day)
+                if path:
+                    icon.set_from_file(path)
+            except Exception:  # noqa: BLE001
+                pass
+        else:
+            sub.set_text("Chargement…")
+
+        if tab == "previsions":
+            self._render_bloc_previsions(content, forecast)
+        elif tab == "carte":
+            self._render_bloc_map(content, place)
+        elif tab == "historique":
+            self._render_bloc_history(content, history)
+        elif tab == "climat":
+            self._render_bloc_climat(content, history)
+
+    def _render_bloc_previsions(self, container, forecast: dict | None) -> None:
+        """Affiche les prévisions quotidiennes dans un bloc de comparaison."""
+        if not forecast:
+            container.append(self._label("Prévisions indisponibles.", "dim-label"))
+            return
+        daily = forecast.get("daily") or {}
+        times = daily.get("time") or []
+        codes = daily.get("weather_code") or []
+        tmax = daily.get("temperature_2m_max") or []
+        tmin = daily.get("temperature_2m_min") or []
+        for i in range(min(7, len(times))):
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            row.add_css_class("comparison-day-row")
+            row.set_margin_top(2)
+            row.set_margin_bottom(2)
+            day_date = datetime.strptime(times[i], "%Y-%m-%d")
+            name = "Aujourd'hui" if i == 0 else WEEKDAYS[(day_date.weekday() + 1) % 7]
+            row.append(self._label(name, "comparison-day-name"))
+            row.append(self._weather_image_widget(codes[i] if i < len(codes) else 3, True, 20))
+            hi = weather.format_temp(tmax[i] if i < len(tmax) else None, self.unit)
+            lo = weather.format_temp(tmin[i] if i < len(tmin) else None, self.unit)
+            row.append(self._label(f"{hi} / {lo}", "comparison-day-temp"))
+            container.append(row)
+
+    def _weather_image_widget(self, code: int, is_day: bool, size: int = 24) -> Gtk.Image:
+        """Crée une Gtk.Image pour un code météo."""
+        path = weather_icon_path(code, is_day)
+        if path:
+            image = Gtk.Image.new_from_file(path)
+        else:
+            image = Gtk.Image.new_from_icon_name(weather.weather_icon_name(code, is_day))
+        image.set_pixel_size(size)
+        image.set_halign(Gtk.Align.CENTER)
+        return image
+
+    def _render_bloc_map(self, container, place: dict) -> None:
+        """Affiche un placeholder carte météo."""
+        label = Gtk.Label(
+            label=f"Carte météo — {place.get('name', '')}\n(WebKitGTK / Leaflet à implémenter)",
+            xalign=0, hexpand=True, vexpand=True)
+        label.add_css_class("dim-label")
+        container.append(label)
+
+    def _render_bloc_history(self, container, history: dict | None) -> None:
+        """Affiche l'historique météo (7 derniers jours, archive Open-Meteo)."""
+        if not history:
+            container.append(self._label("Historique indisponible.", "dim-label"))
+            return
+        daily = history.get("daily") or {}
+        times = daily.get("time") or []
+        codes = daily.get("weather_code") or []
+        tmax = daily.get("temperature_2m_max") or []
+        tmin = daily.get("temperature_2m_min") or []
+        for i in range(min(7, len(times))):
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            row.add_css_class("comparison-day-row")
+            row.set_margin_top(2)
+            row.set_margin_bottom(2)
+            day_date = datetime.strptime(times[i], "%Y-%m-%d")
+            name = "Aujourd'hui" if i == 0 else WEEKDAYS[(day_date.weekday() + 1) % 7]
+            row.append(self._label(name, "comparison-day-name"))
+            row.append(self._weather_image_widget(codes[i] if i < len(codes) else 3, True, 20))
+            hi = weather.format_temp(tmax[i] if i < len(tmax) else None, self.unit)
+            lo = weather.format_temp(tmin[i] if i < len(tmin) else None, self.unit)
+            row.append(self._label(f"{hi} / {lo}", "comparison-day-temp"))
+            container.append(row)
+
+    # ---- Climat modélisé : graphique en barres + rose des vents -----------
+
+    def _climat_stats(self, history: dict | None) -> dict:
+        """Calcule les statistiques climatiques à partir de l'historique archive."""
+        stats = {
+            "soleil": 0,
+            "brouillard": 0,
+            "ciel_variable": 0,
+            "plafond": 0,
+            "pluie_mm": 0.0,
+            "jours_secs": 0,
+            "jours_humides": 0,
+            "vents": [0.0] * 16,  # 16 rose des vents (22.5° chacun), valeur = vitesse max
+            "nb_jours": 0,
+        }
+        if not history:
+            return stats
+        daily = history.get("daily") or {}
+        codes = daily.get("weather_code") or []
+        precip = daily.get("precipitation_sum") or []
+        wdir = daily.get("winddirection_10m_dominant") or []
+        wspd = daily.get("windspeed_10m_max") or []
+        n = len(codes)
+        stats["nb_jours"] = n
+        for i in range(n):
+            code = codes[i] if i < len(codes) else 3
+            p = precip[i] if i < len(precip) else 0.0
+            p = p if p is not None else 0.0
+            if code in (0, 1):
+                stats["soleil"] += 1
+            elif code in (45, 48):
+                stats["brouillard"] += 1
+            elif code == 2:
+                stats["ciel_variable"] += 1
+            elif code == 3:
+                stats["plafond"] += 1
+            stats["pluie_mm"] += p
+            if p > 0:
+                stats["jours_humides"] += 1
+            else:
+                stats["jours_secs"] += 1
+            # Rose des vents : direction dominante en degrés
+            if i < len(wdir) and wdir[i] is not None:
+                d = float(wdir[i])
+                sector = int(((d + 11.25) % 360) / 22.5) % 16
+                v = wspd[i] if i < len(wspd) and wspd[i] is not None else 0.0
+                stats["vents"][sector] = max(stats["vents"][sector], v)
+        return stats
+
+    def _render_bloc_climat(self, container, history: dict | None) -> None:
+        """Affiche le climat modélisé : graphique en barres + rose des vents."""
+        stats = self._climat_stats(history)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.set_hexpand(True)
+        box.set_vexpand(True)
+
+        title = Gtk.Label(label="Climat modélisé (historique Open-Meteo)", xalign=0)
+        title.add_css_class("title")
+        box.append(title)
+
+        if stats["nb_jours"] == 0:
+            box.append(self._label("Aucune donnée historique disponible.", "dim-label"))
+            container.append(box)
+            return
+
+        # ---------- Graphique en barres ----------
+        bar_label = Gtk.Label(label="Jours par type de ciel / précipitations", xalign=0)
+        bar_label.add_css_class("subtitle-1")
+        box.append(bar_label)
+
+        bar_area = Gtk.DrawingArea()
+        bar_area.set_hexpand(True)
+        bar_area.set_vexpand(True)
+        bar_area.set_size_request(-1, 260)
+        bar_area.set_draw_func(self._draw_climat_bars, stats)
+        box.append(bar_area)
+
+        # ---------- Rose des vents ----------
+        rose_label = Gtk.Label(label="Rose des vents (direction dominante)", xalign=0)
+        rose_label.add_css_class("subtitle-1")
+        box.append(rose_label)
+
+        rose_area = Gtk.DrawingArea()
+        rose_area.set_hexpand(True)
+        rose_area.set_vexpand(True)
+        rose_area.set_size_request(-1, 260)
+        rose_area.set_draw_func(self._draw_wind_rose, stats)
+        box.append(rose_area)
+
+        # ---------- Résumé texte ----------
+        resume = (
+            f"{stats['nb_jours']} jours · "
+            f"Soleil {stats['soleil']} · Brouillard {stats['brouillard']} · "
+            f"Ciel variable {stats['ciel_variable']} · Plafond {stats['plafond']} · "
+            f"Pluie {stats['pluie_mm']:.0f} mm · "
+            f"Secs {stats['jours_secs']} / Humides {stats['jours_humides']}"
+        )
+        sum_label = Gtk.Label(label=resume, xalign=0)
+        sum_label.add_css_class("dim-label")
+        box.append(sum_label)
+
+        container.append(box)
+
+    def _draw_climat_bars(self, area, cr, width, height, stats) -> None:
+        """Dessine le graphique en barres du climat (Cairo)."""
+        import math
+        padding = 40
+        top = 20
+        bottom = height - 40
+        left = padding
+        right = width - padding
+
+        series = [
+            ("Soleil", stats["soleil"], "#F5C518"),
+            ("Brouillard", stats["brouillard"], "#B0BEC5"),
+            ("Ciel variable", stats["ciel_variable"], "#90CAF9"),
+            ("Plafond", stats["plafond"], "#78909C"),
+            ("Jours secs", stats["jours_secs"], "#4CAF50"),
+            ("Jours humides", stats["jours_humides"], "#2196F3"),
+        ]
+        # Pluie en mm ajoutée comme valeur à part (échelle différente)
+        pluie_val = int(round(stats["pluie_mm"]))
+        series.append(("Pluie (mm)", pluie_val, "#FF7043"))
+
+        max_val = max((v for _, v, _ in series), default=0)
+        if max_val == 0:
+            max_val = 1
+
+        n = len(series)
+        bar_w = (right - left) / n * 0.6
+        gap = (right - left) / n * 0.4
+
+        cr.set_source_rgba(0.2, 0.2, 0.2, 0.6)
+        cr.select_font_face("Sans", 0, 1)
+        cr.set_font_size(10)
+
+        for i, (label, val, color_hex) in enumerate(series):
+            x = left + i * (bar_w + gap) + gap / 2
+            h = (val / max_val) * (bottom - top - 20)
+            y = bottom - h
+
+            # Couleur
+            r, g, b = self._hex_to_rgb(color_hex)
+            cr.set_source_rgba(r, g, b, 0.85)
+            cr.rectangle(x, y, bar_w, h)
+            cr.fill()
+
+            # Contour
+            cr.set_source_rgba(0, 0, 0, 0.25)
+            cr.set_line_width(1)
+            cr.rectangle(x, y, bar_w, h)
+            cr.stroke()
+
+            # Valeur au-dessus
+            cr.set_source_rgba(0.2, 0.2, 0.2, 0.9)
+            cr.move_to(x + bar_w / 2 - 6, y - 8)
+            cr.show_text(str(val))
+
+            # Label en bas (tourné)
+            cr.save()
+            cr.translate(x + bar_w / 2, bottom + 14)
+            cr.rotate(-math.pi / 4)
+            cr.move_to(0, 0)
+            cr.show_text(label)
+            cr.restore()
+
+        # Axe Y
+        cr.set_source_rgba(0.4, 0.4, 0.4, 0.8)
+        cr.set_line_width(1)
+        cr.move_to(left, top)
+        cr.line_to(left, bottom)
+        cr.stroke()
+
+    def _draw_wind_rose(self, area, cr, width, height, stats) -> None:
+        """Dessine une rose des vents simplifiée (Cairo)."""
+        import math
+        cx = width / 2
+        cy = height / 2
+        radius = min(width, height) / 2 - 30
+
+        max_wind = max(stats["vents"], default=0)
+        if max_wind == 0:
+            max_wind = 1
+
+        directions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+                      "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"]
+
+        # Fond des secteurs
+        for i in range(16):
+            angle = i * 22.5 * math.pi / 180
+            v = stats["vents"][i]
+            intensity = v / max_wind if max_wind > 0 else 0
+            cr.set_source_rgba(0.15, 0.55, 0.85, 0.25 + 0.5 * intensity)
+            cr.move_to(cx, cy)
+            cr.arc(cx, cy, radius, angle - 11.25 * math.pi / 180, angle + 11.25 * math.pi / 180)
+            cr.close_path()
+            cr.fill()
+
+        # Contours des secteurs
+        cr.set_source_rgba(0.3, 0.3, 0.3, 0.5)
+        cr.set_line_width(1)
+        for i in range(16):
+            angle = i * 22.5 * math.pi / 180
+            cr.move_to(cx, cy)
+            cr.line_to(
+                cx + radius * math.cos(angle - 11.25 * math.pi / 180),
+                cy + radius * math.sin(angle - 11.25 * math.pi / 180),
+            )
+            cr.line_to(
+                cx + radius * math.cos(angle + 11.25 * math.pi / 180),
+                cy + radius * math.sin(angle + 11.25 * math.pi / 180),
+            )
+            cr.close_path()
+            cr.stroke()
+
+        # Aiguilles / barres radiales selon intensité
+        for i in range(16):
+            angle = i * 22.5 * math.pi / 180
+            v = stats["vents"][i]
+            rlen = (v / max_wind) * radius * 0.8 if max_wind > 0 else 0
+            cr.set_source_rgba(0.1, 0.4, 0.7, 0.9)
+            cr.set_line_width(4)
+            cr.move_to(cx, cy)
+            cr.line_to(cx + rlen * math.cos(angle), cy + rlen * math.sin(angle))
+            cr.stroke()
+
+        # Étiquettes cardinales
+        cr.set_source_rgba(0.2, 0.2, 0.2, 0.9)
+        cr.select_font_face("Sans", 0, 1)
+        cr.set_font_size(11)
+        for i, label in enumerate(directions):
+            angle = i * 22.5 * math.pi / 180
+            lx = cx + (radius + 22) * math.cos(angle)
+            ly = cy + (radius + 22) * math.sin(angle)
+            ext = cr.text_extents(label)
+            cr.move_to(lx - ext.width / 2, ly + ext.height / 4)
+            cr.show_text(label)
+
+        # Cercle extérieur
+        cr.set_source_rgba(0.4, 0.4, 0.4, 0.6)
+        cr.set_line_width(2)
+        cr.arc(cx, cy, radius, 0, 2 * math.pi)
+        cr.stroke()
+
+    @staticmethod
+    def _hex_to_rgb(hex_color: str) -> tuple[float, float, float]:
+        hex_color = hex_color.lstrip("#")
+        return tuple(int(hex_color[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
 
     def _on_city_row_activated(self, _list, row) -> None:
         index = row.get_index()
