@@ -2769,44 +2769,53 @@ class GnomyWindow:
         return self._theme_rgba(area, "accent_color", (0.13, 0.71, 0.94))
 
     def _sparkline(self, value, value2) -> Gtk.DrawingArea:
-        """Mini-barre de température (min/max) dessinée au Caire."""
+        """Mini-courbe façon prévisions horaires (ligne + dégradé)."""
         area = Gtk.DrawingArea()
-        area.set_size_request(72, 32)
+        area.set_size_request(72, 40)
         vals = [v for v in (value, value2) if v is not None]
-        if not vals:
+        if len(vals) < 2:
             return area
 
         def draw(_area, cr, width, height, _data):
             all_vals = [v for v in (value, value2) if v is not None]
             vmin, vmax = min(all_vals), max(all_vals)
             span = (vmax - vmin) or 1.0
-            pad = 4.0
+            top_pad, bottom_pad = 6.0, 6.0
+            # Deux points : min à gauche, max à droite
+            x0 = 8.0
+            x1 = width - 8.0
+            y0 = top_pad + (1.0 - (value2 - vmin) / span) * (height - top_pad - bottom_pad)
+            y1 = top_pad + (1.0 - (value - vmin) / span) * (height - top_pad - bottom_pad)
+            points = [(x0, y0), (x1, y1)]
 
-            # Barre verticale représentant la plage min-max
-            bar_x = width / 2 - 4
-            bar_w = 8.0
-            y_top = pad
-            y_bottom = height - pad
-            # Fond de la barre
-            cr.set_source_rgba(0.5, 0.5, 0.5, 0.2)
-            cr.rectangle(bar_x, y_top, bar_w, y_bottom - y_top)
+            # Remplissage dégradé sous la courbe
+            bottom = height - bottom_pad + 2
+            cr.new_path()
+            cr.move_to(points[0][0], points[0][1])
+            cr.line_to(points[1][0], points[1][1])
+            cr.line_to(points[1][0], bottom)
+            cr.line_to(points[0][0], bottom)
+            cr.close_path()
+            fill = cairo.LinearGradient(0, top_pad, 0, bottom)
+            ar, ag, ab = self._accent_rgba(_area)
+            fill.add_color_stop_rgba(0.0, ar, ag, ab, 0.32)
+            fill.add_color_stop_rgba(1.0, ar, ag, ab, 0.0)
+            cr.set_source(fill)
             cr.fill()
-            # Remplissage proportionnel (min en bas, max en haut)
-            if value is not None and value2 is not None:
-                hi_y = y_bottom - ((value - vmin) / span) * (y_bottom - y_top)
-                lo_y = y_bottom - ((value2 - vmin) / span) * (y_bottom - y_top)
-                cr.set_source_rgba(*self._accent_rgba(_area), 0.85)
-                cr.rectangle(bar_x, min(hi_y, lo_y), bar_w, abs(hi_y - lo_y))
-                cr.fill()
-            # Points min et max
-            cr.set_source_rgba(*self._accent_rgba(_area), 1.0)
-            if value is not None:
-                y = y_bottom - ((value - vmin) / span) * (y_bottom - y_top)
-                cr.arc(bar_x + bar_w / 2, y, 2.5, 0, 2 * 3.14159)
-                cr.fill()
-            if value2 is not None:
-                y = y_bottom - ((value2 - vmin) / span) * (y_bottom - y_top)
-                cr.arc(bar_x + bar_w / 2, y, 2.5, 0, 2 * 3.14159)
+
+            # Courbe
+            cr.new_path()
+            cr.move_to(points[0][0], points[0][1])
+            cr.line_to(points[1][0], points[1][1])
+            cr.set_line_width(2.5)
+            cr.set_line_cap(1)
+            cr.set_source_rgba(ar, ag, ab, 1.0)
+            cr.stroke()
+
+            # Points
+            cr.set_source_rgba(ar, ag, ab, 1.0)
+            for x, y in points:
+                cr.arc(x, y, 3.0, 0, 2 * 3.14159)
                 cr.fill()
 
         area.set_draw_func(draw, None)
