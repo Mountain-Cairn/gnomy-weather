@@ -1,5 +1,5 @@
 [<img width="1672" height="941" alt="downloadfile (1)" src="https://github.com/user-attachments/assets/510813eb-f1dc-45e8-b1a3-3b679afec8e2" />
-](www.gitlab.com/Mountain-Cairn/gnomy-weather/-/releases)
+](www.gitlab.com/Mountain-Cairn/gnomy-weather)
 
 ---
 
