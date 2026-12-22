@@ -85,6 +85,9 @@ int main(int argc, char **argv) {
     }
     set_env_append("GI_TYPELIB_PATH", typelib_path);
     set_env_append("XDG_DATA_DIRS", data_dirs);
+    /* WebKitGTK : eviter le crash "Could not create default EGL display" */
+    setenv("WEBKIT_DISABLE_DMABUF_RENDERER", "1", 1);
+    setenv("WEBKIT_DISABLE_COMPOSITING_MODE", "1", 1);
 
     char **new_argv = calloc((size_t)argc + 2, sizeof(char *));
     if (new_argv == NULL) {

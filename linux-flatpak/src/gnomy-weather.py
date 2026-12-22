@@ -47,6 +47,10 @@ except Exception:
 from gi.repository import Adw, Gio, Gdk, GLib, Gtk  # noqa: E402
 
 import weather  # noqa: E402
+
+# WebKitGTK : éviter le crash "Could not create default EGL display"
+os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
+os.environ.setdefault("WEBKIT_DISABLE_COMPOSITING_MODE", "1")
 from background import AnimatedBackground, _set_on_light, weather_bg_key  # noqa: E402
 
 APP_ID = "org.gnomyweather.GnomyWeather"
@@ -1173,6 +1177,11 @@ class GnomyWindow:
             nxt = child.get_next_sibling()
             self.city_list.remove(child)
             child = nxt
+        # Mode comparaison : les deux villes fusionnent en une carte scindée
+        if self.comparison_active and len(self.comparison_places) == 2:
+            self._render_comparison_merged_card()
+            return
+
         rows = []
         for i, place in enumerate(self.places):
             # Ligne entièrement remplie par le fond météo animé du lieu ;
@@ -1254,6 +1263,96 @@ class GnomyWindow:
         if rows and 0 <= self.current_index < len(rows):
             self.city_list.select_row(rows[self.current_index])
 
+    def _render_comparison_merged_card(self) -> None:
+        """Carte fusionnée dans la sidebar : deux moitiés côte à côte (ville1 | ville2)."""
+        row = Gtk.ListBoxRow(css_classes=["city-row"])
+        overlay = Gtk.Overlay()
+        overlay.set_hexpand(True)
+        overlay.set_vexpand(True)
+
+        # Deux moitiés côte à côte
+        halves = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        halves.set_hexpand(True)
+        halves.set_vexpand(True)
+
+        for pos, place in enumerate(self.comparison_places):
+            half = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            half.set_hexpand(True)
+            half.set_vexpand(True)
+            half.add_css_class("comparison-merged-half")
+            half.set_margin_top(8)
+            half.set_margin_bottom(8)
+            half.set_margin_start(8)
+            half.set_margin_end(8)
+
+            area = Gtk.DrawingArea()
+            area.set_hexpand(True)
+            area.set_vexpand(True)
+            area.set_valign(Gtk.Align.FILL)
+            area.set_size_request(-1, 56)
+
+            name_lbl = Gtk.Label(label=place.get("name") or "Ma position", xalign=0.5, ellipsize=2)
+            name_lbl.add_css_class("city-name")
+            temp_lbl = Gtk.Label(label="—", xalign=0.5)
+            temp_lbl.add_css_class("dim-label")
+
+            content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+            content.set_hexpand(True)
+            content.set_vexpand(True)
+            content.append(name_lbl)
+            content.append(temp_lbl)
+
+            half_overlay = Gtk.Overlay()
+            half_overlay.set_child(area)
+            half_overlay.add_overlay(content)
+            half.append(half_overlay)
+
+            # Croix de fermeture visible au survol
+            close_btn = Gtk.Button(icon_name="window-close-symbolic")
+            close_btn.add_css_class("flat")
+            close_btn.add_css_class("circular")
+            close_btn.set_valign(Gtk.Align.START)
+            close_btn.set_halign(Gtk.Align.END)
+            close_btn.set_size_request(20, 20)
+            close_btn.set_opacity(0.0)
+            close_btn.connect("clicked", lambda _b: self._exit_comparison())
+            half_overlay.add_overlay(close_btn)
+
+            motion = Gtk.EventControllerMotion()
+            def on_enter(_c, _x, _y, btn=close_btn):
+                btn.set_opacity(1.0)
+            def on_leave(_c, btn=close_btn):
+                btn.set_opacity(0.0)
+            motion.connect("enter", on_enter)
+            motion.connect("leave", on_leave)
+            half_overlay.add_controller(motion)
+
+            bg = AnimatedBackground(
+                area,
+                on_luminance=lambda light, box=content: _set_on_light(box, light),
+            )
+
+            def apply_weather(data, _temp=temp_lbl, _bg=bg, _place=place):
+                current = (data or {}).get("current") or {}
+                code = current.get("weather_code", 3)
+                is_day = bool(current.get("is_day", 1))
+                _bg.set_condition(weather_bg_key(code, is_day))
+                temp = weather.format_temp(current.get("temperature_2m"), self.unit)
+                _temp.set_text(temp)
+
+            self._run_async(
+                lambda p=place: weather.fetch_forecast(
+                    float(p["latitude"]), float(p["longitude"])),
+                apply_weather,
+                None,
+            )
+
+            halves.append(half)
+
+        overlay.set_child(halves)
+        row.set_child(overlay)
+        self.city_list.append(row)
+
     # ---- Drag & Drop : ville sur ville -> comparaison ----------------------
 
     def _on_drag_begin(self, source, _drag, index: int) -> None:
@@ -1298,87 +1397,27 @@ class GnomyWindow:
     # ---- Vue comparaison : construction ------------------------------------
 
     def _build_comparison_page(self) -> None:
-        """Construit la page de comparaison : sidebar (cartes + arbres) + deux blocs côte à côte."""
+        """Construit la page de comparaison : deux blocs côte à côte (sans sidebar dédiée)."""
         if self._comparison_page is not None:
             try:
                 self.content_stack.remove(self._comparison_page)
             except Exception:  # noqa: BLE001
                 pass
 
-        page = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        page = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         page.set_hexpand(True)
         page.set_vexpand(True)
-
-        # ===== Volet gauche : sidebar avec cartes villes + arbres =====
-        sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        sidebar.add_css_class("comparison-sidebar")
-        sidebar.set_size_request(240, -1)
-        sidebar.set_hexpand(False)
-        sidebar.set_vexpand(True)
-
-        # Bouton retour
-        back_btn = Gtk.Button(icon_name="go-previous-symbolic")
-        back_btn.set_tooltip_text("Retour à l'affichage simple")
-        back_btn.add_css_class("flat")
-        back_btn.add_css_class("circular")
-        back_btn.set_valign(Gtk.Align.START)
-        back_btn.set_margin_top(8)
-        back_btn.set_margin_start(8)
-        back_btn.connect("clicked", lambda _b: self._exit_comparison())
-        sidebar.append(back_btn)
-
-        title = Gtk.Label(label="Comparaison", xalign=0)
-        title.add_css_class("title")
-        title.add_css_class("subtitle-1")
-        title.set_margin_top(8)
-        title.set_margin_start(8)
-        title.set_margin_end(8)
-        sidebar.append(title)
-
-        scrolled = Gtk.ScrolledWindow()
-        scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        scrolled.set_vexpand(True)
-        scrolled.set_hexpand(True)
-
-        city_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        city_box.set_margin_top(8)
-        city_box.set_margin_start(8)
-        city_box.set_margin_end(8)
-        city_box.set_margin_bottom(8)
-
-        self._comparison_panels = []
-        self._comparison_data = {}  # pos -> {"forecast":..., "history":...}
-
-        # ===== Arborescence partagée (pilote les deux villes en même temps) =====
-        self._build_shared_tree(sidebar)
-
-        for pos, place in enumerate(self.comparison_places):
-            panel = self._build_city_panel(pos, place)
-            city_box.append(panel)
-            self._comparison_panels.append(panel)
-
-        city_box.append(Gtk.Box(hexpand=True, vexpand=True))
-        scrolled.set_child(city_box)
-        sidebar.append(scrolled)
-
-        # ===== Volet droit : deux blocs côte à côte =====
-        main_area = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        main_area.add_css_class("comparison-main")
-        main_area.set_hexpand(True)
-        main_area.set_vexpand(True)
-        main_area.set_margin_top(8)
-        main_area.set_margin_start(8)
-        main_area.set_margin_end(8)
-        main_area.set_margin_bottom(8)
+        page.set_margin_top(8)
+        page.set_margin_start(8)
+        page.set_margin_end(8)
+        page.set_margin_bottom(8)
+        page.add_css_class("comparison-main")
 
         self._comparison_blocs = []
         for pos in range(2):
             bloc = self._build_city_bloc(pos)
-            main_area.append(bloc)
+            page.append(bloc)
             self._comparison_blocs.append(bloc)
-
-        page.append(sidebar)
-        page.append(main_area)
 
         self._comparison_page = page
         self.content_stack.add_named(page, "comparison_page")
@@ -1531,6 +1570,17 @@ class GnomyWindow:
         place = self.comparison_places[pos]
         name = place.get("name") or "Ma position"
 
+        # Overlay avec fond animé propre à chaque bloc
+        overlay = Gtk.Overlay()
+        overlay.set_hexpand(True)
+        overlay.set_vexpand(True)
+
+        area = Gtk.DrawingArea()
+        area.set_hexpand(True)
+        area.set_vexpand(True)
+        area.set_valign(Gtk.Align.FILL)
+        overlay.set_child(area)
+
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         box.add_css_class("comparison-city-bloc")
         box.set_hexpand(True)
@@ -1557,6 +1607,16 @@ class GnomyWindow:
         sub_label.set_hexpand(True)
         header.append(sub_label)
 
+        # Petite croix de fermeture (visible au survol)
+        close_btn = Gtk.Button(icon_name="window-close-symbolic")
+        close_btn.add_css_class("flat")
+        close_btn.add_css_class("circular")
+        close_btn.set_valign(Gtk.Align.CENTER)
+        close_btn.set_size_request(24, 24)
+        close_btn.set_opacity(0.0)
+        close_btn.connect("clicked", lambda _b: self._exit_comparison())
+        header.append(close_btn)
+
         box.append(header)
 
         # Hero : même structure que la vue météo d'une ville
@@ -1566,10 +1626,10 @@ class GnomyWindow:
         hero.set_vexpand(True)
         hero_icon = Gtk.Image()
         hero_icon.set_pixel_size(48)
-        hero_temp = Gtk.Label(label="—", xalign=0.5, justify=Gtk.Justify.CENTER)
-        hero_condition = Gtk.Label(label="—", xalign=0.5, justify=Gtk.Justify.CENTER)
-        hero_sub = Gtk.Label(label="—", xalign=0.5, justify=Gtk.Justify.CENTER, wrap=True)
-        hero_updated = Gtk.Label(label="", xalign=0.5, justify=Gtk.Justify.CENTER)
+        hero_temp = Gtk.Label(label="—", xalign=0.5, justify=Gtk.Justification.CENTER)
+        hero_condition = Gtk.Label(label="—", xalign=0.5, justify=Gtk.Justification.CENTER)
+        hero_sub = Gtk.Label(label="—", xalign=0.5, justify=Gtk.Justification.CENTER, wrap=True)
+        hero_updated = Gtk.Label(label="", xalign=0.5, justify=Gtk.Justification.CENTER)
         hero.append(hero_icon)
         hero.append(hero_temp)
         hero.append(hero_condition)
@@ -1586,17 +1646,37 @@ class GnomyWindow:
         content.set_margin_bottom(4)
         box.append(content)
 
-        box._icon = icon      # type: ignore[attr-defined]
-        box._sub = sub_label  # type: ignore[attr-defined]
-        box._content = content  # type: ignore[attr-defined]
-        box._pos = pos        # type: ignore[attr-defined]
-        box._hero_icon = hero_icon      # type: ignore[attr-defined]
-        box._hero_temp = hero_temp      # type: ignore[attr-defined]
-        box._hero_condition = hero_condition  # type: ignore[attr-defined]
-        box._hero_sub = hero_sub      # type: ignore[attr-defined]
-        box._hero_updated = hero_updated  # type: ignore[attr-defined]
+        overlay._icon = icon      # type: ignore[attr-defined]
+        overlay._sub = sub_label  # type: ignore[attr-defined]
+        overlay._content = content  # type: ignore[attr-defined]
+        overlay._pos = pos        # type: ignore[attr-defined]
+        overlay._hero_icon = hero_icon      # type: ignore[attr-defined]
+        overlay._hero_temp = hero_temp      # type: ignore[attr-defined]
+        overlay._hero_condition = hero_condition  # type: ignore[attr-defined]
+        overlay._hero_sub = hero_sub      # type: ignore[attr-defined]
+        overlay._hero_updated = hero_updated  # type: ignore[attr-defined]
+        overlay._close_btn = close_btn  # type: ignore[attr-defined]
 
-        return box
+        overlay.add_overlay(box)
+
+        # Fond animé pour ce bloc
+        bg = AnimatedBackground(
+            area,
+            on_luminance=lambda light, box=box: _set_on_light(box, light),
+        )
+        box._bg = bg  # type: ignore[attr-defined]
+
+        # Révéler la croix au survol
+        motion = Gtk.EventControllerMotion()
+        def on_enter(_c, _x, _y):
+            close_btn.set_opacity(1.0)
+        def on_leave(_c):
+            close_btn.set_opacity(0.0)
+        motion.connect("enter", on_enter)
+        motion.connect("leave", on_leave)
+        overlay.add_controller(motion)
+
+        return overlay
 
     def _fetch_comparison_data(self, pos: int) -> None:
         """Récupère prévisions + historique pour une ville de la comparaison."""
