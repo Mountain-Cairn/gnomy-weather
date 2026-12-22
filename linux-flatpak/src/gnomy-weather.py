@@ -2075,6 +2075,10 @@ class GnomyWindow:
             box.append(self._day_detail_area)
             self._day_detail_popover.set_child(box)
         else:
+            try:
+                self._day_detail_popover.unparent()
+            except Exception:  # noqa: BLE001
+                pass
             self._day_detail_popover.set_parent(row)
 
         # Redessiner le graphique
@@ -2673,6 +2677,11 @@ class GnomyWindow:
             prob = probs[i] if i < len(probs) and probs[i] is not None else 0
             box.append(self._label(f"{prob}%", "day-precip", align_center=True))
             box.append(self._weather_image(codes[i] if i < len(codes) else 3, False, 18))
+            # Clic sur la journée : popup détail quotidien (graphique horaire)
+            click = Gtk.GestureClick()
+            click.connect("pressed", lambda _g, _n, _x, _y, i=i, f=self.data: self._show_day_detail_popover(box, i, f))
+            box.add_controller(click)
+
             self.daily_box.append(box)
 
     def _render_hourly(self, hourly: dict) -> None:
@@ -2754,10 +2763,10 @@ class GnomyWindow:
         return self._theme_rgba(area, "accent_color", (0.13, 0.71, 0.94))
 
     def _sparkline(self, value, value2) -> Gtk.DrawingArea:
-        """Mini-courbe SVG-like dessinée au Caire (max + min décalée)."""
+        """Mini-barre de température (min/max) dessinée au Caire."""
         area = Gtk.DrawingArea()
-        area.set_size_request(72, 64)
-        vals = [v for v in (value2, value) if v is not None]
+        area.set_size_request(72, 32)
+        vals = [v for v in (value, value2) if v is not None]
         if not vals:
             return area
 
@@ -2765,29 +2774,34 @@ class GnomyWindow:
             all_vals = [v for v in (value, value2) if v is not None]
             vmin, vmax = min(all_vals), max(all_vals)
             span = (vmax - vmin) or 1.0
-            pad = 8.0
+            pad = 4.0
 
-            def point(v, offset=0.0):
-                x = pad + offset
-                y = height - pad - ((v - vmin) / span) * (height - 2 * pad)
-                return x, y
-
-            cr.set_line_width(2.5)
-            cr.set_source_rgba(*self._accent_rgba(_area), 0.9)
-            x, y = point(value, 8)
-            cr.move_to(x, y)
+            # Barre verticale représentant la plage min-max
+            bar_x = width / 2 - 4
+            bar_w = 8.0
+            y_top = pad
+            y_bottom = height - pad
+            # Fond de la barre
+            cr.set_source_rgba(0.5, 0.5, 0.5, 0.2)
+            cr.rectangle(bar_x, y_top, bar_w, y_bottom - y_top)
+            cr.fill()
+            # Remplissage proportionnel (min en bas, max en haut)
+            if value is not None and value2 is not None:
+                hi_y = y_bottom - ((value - vmin) / span) * (y_bottom - y_top)
+                lo_y = y_bottom - ((value2 - vmin) / span) * (y_bottom - y_top)
+                cr.set_source_rgba(*self._accent_rgba(_area), 0.85)
+                cr.rectangle(bar_x, min(hi_y, lo_y), bar_w, abs(hi_y - lo_y))
+                cr.fill()
+            # Points min et max
+            cr.set_source_rgba(*self._accent_rgba(_area), 1.0)
+            if value is not None:
+                y = y_bottom - ((value - vmin) / span) * (y_bottom - y_top)
+                cr.arc(bar_x + bar_w / 2, y, 2.5, 0, 2 * 3.14159)
+                cr.fill()
             if value2 is not None:
-                x2, y2 = point(value2, width - 16)
-                cr.line_to(x2, y2)
-            cr.stroke()
-            cr.set_source_rgba(*self._accent_rgba(_area), 0.45)
-            cr.set_line_width(2.0)
-            x, y = point(value, 8)
-            cr.move_to(x, y + 10)
-            if value2 is not None:
-                x2, y2 = point(value2, width - 16)
-                cr.line_to(x2, y2 + 10)
-            cr.stroke()
+                y = y_bottom - ((value2 - vmin) / span) * (y_bottom - y_top)
+                cr.arc(bar_x + bar_w / 2, y, 2.5, 0, 2 * 3.14159)
+                cr.fill()
 
         area.set_draw_func(draw, None)
         return area
