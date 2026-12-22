@@ -1,25 +1,9 @@
 name: CI - Compilation Gnomy Weather
 
 # Compile le portage Linux/Flatpak de Gnomy Weather (GTK4/libadwaita, Python).
-# - push sur main + tags v* : build Flatpak + AppImage, artefacts téléchargeables
-# - tag v*                  : crée la release GitHub avec les deux binaires
-# - PR / dispatch manuel    : build de validation uniquement (pas de release)
+# - dispatch manuel : build de validation uniquement (pas de release)
 
 on:
-  push:
-    branches:
-      - main
-    tags:
-      - "v*"
-    paths:
-      - "linux-flatpak/**"
-      - ".github/workflows/ci.yml"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "linux-flatpak/**"
-      - ".github/workflows/ci.yml"
   workflow_dispatch:
 
 permissions:

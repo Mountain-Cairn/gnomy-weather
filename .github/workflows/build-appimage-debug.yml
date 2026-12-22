@@ -1,0 +1,69 @@
+name: Build AppImage (debug)
+
+# Construction d'une AppImage de validation (debug).
+# - push/PR touchant linux-flatpak/ : build + artefact téléchargeable
+# - workflow_dispatch : idem (onglet Actions > "Build AppImage (debug)")
+# - produit un artefact, sans toucher aux releases GitHub
+# Utilisé pour valider le build de l'AppImage avant toute release.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "linux-flatpak/**"
+      - ".github/workflows/build-appimage-debug.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "linux-flatpak/**"
+      - ".github/workflows/build-appimage-debug.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-appimage-debug
+  cancel-in-progress: true
+
+env:
+  APP_ID: org.gnomyweather.GnomyWeather
+
+jobs:
+  build:
+    name: Build AppImage (debug)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Installer les dépendances (GTK4, libadwaita, Python/GI)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            gcc pkg-config wget file \
+            libgtk-4-dev libadwaita-1-dev \
+            python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 \
+            librsvg2-bin
+
+      - name: Builder l'AppImage (linuxdeploy)
+        run: |
+          set -euo pipefail
+          chmod +x linux-flatpak/build-appimage.sh
+          ./linux-flatpak/build-appimage.sh
+          ls -lh linux-flatpak/dist/
+
+      - name: Upload de l'artefact AppImage (debug)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: GnomyWeather-AppImage-Debug
+          path: |
+            linux-flatpak/dist/${{ env.APP_ID }}-x86_64.AppImage
+            linux-flatpak/dist/${{ env.APP_ID }}-x86_64.AppImage.sha256
+          if-no-files-found: error
+          retention-days: 30

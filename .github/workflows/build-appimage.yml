@@ -1,26 +1,12 @@
 name: Build AppImage (Linux)
 
 # Construction de l'AppImage x86_64 de Gnomy Weather (en complement du Flatpak).
-# - push/PR touchant linux-flatpak/ : build + artefact téléchargeable
-# - tag v* (ex. v1.2.0)              : idem + .AppImage joint a la release GitHub
-#                                      (la meme release que le workflow Flatpak)
-# - déclenchement manuel             : onglet Actions > "Build AppImage (Linux)"
+# - tag v* (ex. v1.2.0) : build + .AppImage joint a la release GitHub
+#                          (la meme release que le workflow Flatpak)
 on:
   push:
-    branches:
-      - main
     tags:
       - "v*"
-    paths:
-      - "linux-flatpak/**"
-      - ".github/workflows/build-appimage.yml"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "linux-flatpak/**"
-      - ".github/workflows/build-appimage.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
