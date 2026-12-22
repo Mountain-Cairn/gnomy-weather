@@ -169,7 +169,7 @@ def _get_json(url: str, timeout: float = 10.0) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
-def search_city(query: str, count: int = 5) -> list[dict]:
+def search_city(query: str, count: int = 10) -> list[dict]:
     params = urllib.parse.urlencode(
         {"name": query, "count": count, "language": "fr", "format": "json"}
     )

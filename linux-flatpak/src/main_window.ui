@@ -65,6 +65,30 @@
                     <property name="orientation">vertical</property>
                     <property name="hexpand">true</property>
                     <property name="vexpand">true</property>
+                    <!-- Champ de recherche (affiché au clic sur la loupe) -->
+                    <child>
+                      <object class="GtkBox" id="sidebar_search_box">
+                        <property name="orientation">vertical</property>
+                        <property name="spacing">4</property>
+                        <property name="margin-start">8</property>
+                        <property name="margin-end">8</property>
+                        <property name="margin-top">4</property>
+                        <property name="margin-bottom">4</property>
+                        <property name="visible">false</property>
+                        <child>
+                          <object class="GtkSearchEntry" id="sidebar_search_entry">
+                            <property name="placeholder-text">Rechercher une ville…</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox" id="sidebar_search_results">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">2</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
                     <!-- Cartes des villes (affiché seulement en mode Prévisions) -->
                     <child>
                       <object class="GtkScrolledWindow" id="city_scrolled">

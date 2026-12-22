@@ -247,6 +247,9 @@ class GnomyWindow:
         self.btn_route_calc = builder.get_object("btn_route_calc")
         self.btn_route_close = builder.get_object("btn_route_close")
         self.sidebar_switch_box = builder.get_object("sidebar_switch_box")
+        self.sidebar_search_box = builder.get_object("sidebar_search_box")
+        self.sidebar_search_entry = builder.get_object("sidebar_search_entry")
+        self.sidebar_search_results = builder.get_object("sidebar_search_results")
         self.sidebar_collapsed: bool = False
         self.route_map_placeholder = builder.get_object("route_map_placeholder")
         self.route_weather_list = builder.get_object("route_weather_list")
@@ -1067,10 +1070,89 @@ class GnomyWindow:
         }
 
     def _open_search(self) -> None:
-        self._show_welcome()
-        self.welcome_entry.grab_focus()
+        """Affiche le champ de recherche dans la sidebar (pas l'accueil)."""
+        if self.sidebar_search_box is None:
+            return
+        visible = self.sidebar_search_box.get_visible()
+        if visible:
+            self.sidebar_search_box.set_visible(False)
+            if self.sidebar_search_entry is not None:
+                self.sidebar_search_entry.set_text("")
+            self._clear_sidebar_search_results()
+            return
+        self.sidebar_search_box.set_visible(True)
+        if self.sidebar_search_entry is not None:
+            self.sidebar_search_entry.set_text("")
+            self.sidebar_search_entry.grab_focus()
+        self._clear_sidebar_search_results()
 
     # ---- Recherche d'accueil : suggestions en cartes animées ------------
+    def _on_sidebar_search_changed(self, entry: Gtk.SearchEntry) -> None:
+        if self._search_source is not None:
+            GLib.source_remove(self._search_source)
+            self._search_source = None
+        query = entry.get_text().strip()
+        if len(query) < 2:
+            self._clear_sidebar_search_results()
+            return
+
+        def fire() -> bool:
+            self._search_source = None
+            self._run_async(
+                lambda: weather.search_city(query, 10),
+                self._on_sidebar_suggestions,
+                "Recherche indisponible.",
+            )
+            return False
+
+        self._search_source = GLib.timeout_add(350, fire)
+
+    def _clear_sidebar_search_results(self) -> None:
+        if self.sidebar_search_results is None:
+            return
+        child = self.sidebar_search_results.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            self.sidebar_search_results.remove(child)
+            child = nxt
+        self.sidebar_search_results.set_visible(False)
+
+    def _on_sidebar_suggestions(self, results) -> None:
+        self._clear_sidebar_search_results()
+        if not results or self.sidebar_search_results is None:
+            return
+        self.sidebar_search_results.set_visible(True)
+        for place in results[:10]:
+            btn = Gtk.Button(label=f"{place.get('name', '')} — {place.get('country', '')}", xalign=0)
+            btn.add_css_class("flat")
+            btn.connect("clicked", lambda _b, p=place: self._on_sidebar_search_select(p))
+            self.sidebar_search_results.append(btn)
+
+    def _on_sidebar_search_select(self, place: dict) -> None:
+        self._add_place(place)
+        if self.sidebar_search_box is not None:
+            self.sidebar_search_box.set_visible(False)
+        if self.sidebar_search_entry is not None:
+            self.sidebar_search_entry.set_text("")
+        self._clear_sidebar_search_results()
+
+    def _on_sidebar_search_key(self, _ctrl, keyval, _keycode, _state) -> bool:
+        import gi
+        gi.require_version("Gtk", "4.0")
+        from gi.repository import Gdk
+        if keyval == Gdk.KEY_Escape:
+            if self.sidebar_search_box is not None:
+                self.sidebar_search_box.set_visible(False)
+            if self.sidebar_search_entry is not None:
+                self.sidebar_search_entry.set_text("")
+            self._clear_sidebar_search_results()
+            return True
+        return False
+
+    def _on_sidebar_search_activate(self, entry: Gtk.SearchEntry) -> None:
+        # Si un seul résultat, l'ajouter directement
+        pass
+
     def _on_welcome_search_changed(self, entry: Gtk.SearchEntry) -> None:
         if self._search_source is not None:
             GLib.source_remove(self._search_source)
@@ -1083,7 +1165,7 @@ class GnomyWindow:
         def fire() -> bool:
             self._search_source = None
             self._run_async(
-                lambda: weather.search_city(query, 5),
+                lambda: weather.search_city(query, 10),
                 self._on_suggestions,
                 "Recherche indisponible.",
             )
