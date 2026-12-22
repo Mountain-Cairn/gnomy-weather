@@ -1350,7 +1350,59 @@ class GnomyWindow:
             halves.append(half)
 
         overlay.set_child(halves)
-        row.set_child(overlay)
+
+        # Arborescence partagée sous la carte fusionnée
+        arrow = Gtk.Button()
+        arrow.add_css_class("comparison-arrow")
+        arrow.set_tooltip_text("Afficher / masquer l'arborescence")
+        arrow.set_valign(Gtk.Align.CENTER)
+        arrow.set_halign(Gtk.Align.START)
+        arrow.set_size_request(24, 24)
+        arrow_icon = Gtk.Image.new_from_icon_name("pan-down-symbolic")
+        arrow_icon.set_pixel_size(14)
+        arrow.set_child(arrow_icon)
+        arrow.connect("clicked", lambda _b: self._toggle_shared_tree())
+
+        label = Gtk.Label(label="Vue pour les deux villes", xalign=0)
+        label.add_css_class("city-name")
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        header.set_margin_start(8)
+        header.set_margin_end(8)
+        header.set_margin_top(4)
+        header.set_margin_bottom(4)
+        header.append(arrow)
+        header.append(label)
+
+        tree = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        tree.add_css_class("comparison-tree")
+        tree.set_visible(False)
+        tree.set_margin_start(16)
+
+        self._shared_tree_buttons = []
+        for key, lbl in (("previsions", "Prévisions"), ("carte", "Carte météo"),
+                         ("historique", "Historique"), ("climat", "Climat modélisé")):
+            btn = Gtk.Button(label=lbl, xalign=0)
+            btn.add_css_class("flat")
+            btn.add_css_class("comparison-tree-item")
+            btn.set_hexpand(True)
+            btn.set_margin_top(2)
+            btn.set_margin_bottom(2)
+            if self.comparison_tab == key:
+                btn.add_css_class("active")
+            btn.connect("clicked", lambda _b, k=key: self._select_tab(k))
+            tree.append(btn)
+            self._shared_tree_buttons.append(btn)
+
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        inner.append(overlay)
+        inner.append(header)
+        inner.append(tree)
+        row.set_child(inner)
+
+        self._shared_tree_arrow = arrow   # type: ignore[attr-defined]
+        self._shared_tree = tree          # type: ignore[attr-defined]
+
         self.city_list.append(row)
 
     # ---- Drag & Drop : ville sur ville -> comparaison ----------------------
