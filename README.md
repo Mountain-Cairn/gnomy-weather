@@ -7,7 +7,7 @@
   <img src="linux-flatpak/src/welcome-logo.svg" alt="Gnomy Weather" width="360">
 </p>
 
-*Since 2026*
+*Since december 2026*
 
 Application météo de bureau pour Linux, développée en **Python**, **GTK4**
 et **libadwaita**. Elle utilise les données et le géocodage d’Open-Meteo,
