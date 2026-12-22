@@ -2080,6 +2080,12 @@ class GnomyWindow:
             except Exception:  # noqa: BLE001
                 pass
             self._day_detail_popover.set_parent(row)
+            # Mettre à jour le titre
+            box = self._day_detail_popover.get_child()
+            if box is not None:
+                title = box.get_first_child()
+                if isinstance(title, Gtk.Label):
+                    title.set_text(day_date_str)
 
         # Redessiner le graphique
         self._day_detail_area.set_draw_func(self._draw_day_graph, day_temps)
