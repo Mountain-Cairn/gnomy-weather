@@ -2790,11 +2790,24 @@ class GnomyWindow:
         self._clear(self.hourly_box)
         items = weather.upcoming_hours(hourly, limit=24)
         values: list[int] = []
+        daily = self.data.get("daily") if self.data else {}
+        times_daily = (daily or {}).get("time") or []
         for item in items:
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
             box.set_size_request(64, -1)
             box.append(self._label(item["time"].strftime("%H:%M"), "hour-time", align_center=True))
             box.append(self._weather_image(item["code"] or 3, item["is_day"], 22))
+            # Clic : ouvrir le détail du jour correspondant
+            day_str = item["time"].strftime("%Y-%m-%d")
+            day_index = None
+            for di, dt in enumerate(times_daily):
+                if dt == day_str:
+                    day_index = di
+                    break
+            if day_index is not None:
+                click = Gtk.GestureClick()
+                click.connect("pressed", lambda _g, _n, _x, _y, di=day_index, f=self.data: self._show_day_detail_popover(box, di, f))
+                box.add_controller(click)
             self.hourly_box.append(box)
             if self.metric == "air":
                 air = getattr(self, "_air_by_time", {}).get(item["time"].strftime("%Y-%m-%dT%H:%M"))
