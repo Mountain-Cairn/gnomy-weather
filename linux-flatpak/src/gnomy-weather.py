@@ -324,6 +324,7 @@ class GnomyWindow:
         self._setup_dark()
         self._chart_values: list[int] = []
         self._daily_chart_values: list[float] = []
+        self._daily_chart_mins: list[float] = []
         self._has_warning = False
         self.hourly_chart.set_draw_func(self._draw_hourly_chart, None)
         if self.daily_chart is not None:
@@ -2172,58 +2173,80 @@ class GnomyWindow:
 
     def _draw_daily_chart(self, area: Gtk.DrawingArea, cr, width: int,
                           height: int, data) -> None:
-        """Courbe des températures max quotidiennes façon prévisions horaires."""
-        values = self._daily_chart_values
-        if len(values) < 2 or width <= 0 or height <= 0:
+        """Courbe des températures max (rouge) et min (bleu) quotidiennes."""
+        max_vals = self._daily_chart_values
+        min_vals = self._daily_chart_mins
+        if len(max_vals) < 2 or width <= 0 or height <= 0:
             return
         top_pad, bottom_pad = 10.0, 10.0
-        vmin = min(values) - 1.0
-        vmax = max(values) + 1.0
+        all_vals = max_vals + min_vals
+        vmin = min(all_vals) - 1.0
+        vmax = max(all_vals) + 1.0
         span = (vmax - vmin) or 1.0
-        step = width / len(values)
-        points = []
-        for i, v in enumerate(values):
-            x = step * i + step / 2
-            y = top_pad + (1.0 - (v - vmin) / span) * (height - top_pad - bottom_pad)
-            points.append((x, y))
+        step = width / len(max_vals)
 
-        def trace_curve() -> None:
-            cr.move_to(*points[0])
-            for i in range(len(points) - 1):
-                p0 = points[i - 1] if i > 0 else points[i]
-                p1 = points[i]
-                p2 = points[i + 1]
-                p3 = points[i + 2] if i + 2 < len(points) else p2
+        def to_points(vals):
+            pts = []
+            for i, v in enumerate(vals):
+                x = step * i + step / 2
+                y = top_pad + (1.0 - (v - vmin) / span) * (height - top_pad - bottom_pad)
+                pts.append((x, y))
+            return pts
+
+        def trace_curve(pts):
+            cr.move_to(*pts[0])
+            for i in range(len(pts) - 1):
+                p0 = pts[i - 1] if i > 0 else pts[i]
+                p1 = pts[i]
+                p2 = pts[i + 1]
+                p3 = pts[i + 2] if i + 2 < len(pts) else p2
                 c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
                 c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
                 cr.curve_to(c1[0], c1[1], c2[0], c2[1], p2[0], p2[1])
 
-        # Remplissage dégradé sous la courbe
+        max_pts = to_points(max_vals)
+        min_pts = to_points(min_vals)
         bottom = height - bottom_pad + 4
+
+        # Remplissage dégradé entre les deux courbes
         cr.new_path()
-        trace_curve()
-        cr.line_to(points[-1][0], bottom)
-        cr.line_to(points[0][0], bottom)
+        trace_curve(max_pts)
+        for pt in reversed(min_pts):
+            cr.line_to(pt[0], pt[1])
         cr.close_path()
         fill = cairo.LinearGradient(0, top_pad, 0, bottom)
-        ar, ag, ab = self._accent_rgba(area)
-        fill.add_color_stop_rgba(0.0, ar, ag, ab, 0.32)
-        fill.add_color_stop_rgba(1.0, ar, ag, ab, 0.0)
+        fill.add_color_stop_rgba(0.0, 1.0, 0.3, 0.3, 0.18)
+        fill.add_color_stop_rgba(1.0, 0.3, 0.3, 1.0, 0.18)
         cr.set_source(fill)
         cr.fill()
 
-        # Courbe
+        # Courbe max (rouge)
         cr.new_path()
-        trace_curve()
+        trace_curve(max_pts)
         cr.set_line_width(2.5)
         cr.set_line_cap(1)
         cr.set_line_join(1)
-        cr.set_source_rgba(ar, ag, ab, 1.0)
+        cr.set_source_rgba(0.9, 0.2, 0.2, 1.0)
         cr.stroke()
 
-        # Points
-        cr.set_source_rgba(ar, ag, ab, 1.0)
-        for x, y in points:
+        # Courbe min (bleu)
+        cr.new_path()
+        trace_curve(min_pts)
+        cr.set_line_width(2.5)
+        cr.set_line_cap(1)
+        cr.set_line_join(1)
+        cr.set_source_rgba(0.2, 0.4, 0.9, 1.0)
+        cr.stroke()
+
+        # Points max (rouge)
+        cr.set_source_rgba(0.9, 0.2, 0.2, 1.0)
+        for x, y in max_pts:
+            cr.arc(x, y, 3.0, 0, 2 * 3.14159)
+            cr.fill()
+
+        # Points min (bleu)
+        cr.set_source_rgba(0.2, 0.4, 0.9, 1.0)
+        for x, y in min_pts:
             cr.arc(x, y, 3.0, 0, 2 * 3.14159)
             cr.fill()
 
@@ -2751,9 +2774,12 @@ class GnomyWindow:
             box.add_controller(click)
 
             self.daily_box.append(box)
-            # Collecter la température max pour le graphique
+            # Collecter les températures max et min pour le graphique
             tmax = tmaxs[i] if i < len(tmaxs) else None
+            tmins = daily.get("temperature_2m_min") or []
+            tmin = tmins[i] if i < len(tmins) else None
             self._daily_chart_values.append(float(tmax) if tmax is not None else 0.0)
+            self._daily_chart_mins.append(float(tmin) if tmin is not None else 0.0)
 
         # Redessiner le graphique des max quotidiens
         if self.daily_chart is not None:
