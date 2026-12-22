@@ -1689,7 +1689,7 @@ class GnomyWindow:
         if tab == "previsions":
             self._render_bloc_previsions(content, forecast)
         elif tab == "carte":
-            self._render_bloc_map(content, place)
+            self._render_bloc_map(content, pos)
         elif tab == "historique":
             self._render_bloc_history(content, history)
         elif tab == "climat":
@@ -1737,13 +1737,54 @@ class GnomyWindow:
         image.set_halign(Gtk.Align.CENTER)
         return image
 
-    def _render_bloc_map(self, container, place: dict) -> None:
-        """Affiche un placeholder carte météo."""
-        label = Gtk.Label(
-            label=f"Carte météo — {place.get('name', '')}\n(WebKitGTK / Leaflet à implémenter)",
-            xalign=0, hexpand=True, vexpand=True)
-        label.add_css_class("dim-label")
-        container.append(label)
+    def _eval_webview_js(self, webview, script: str) -> None:
+        """Envoie un script JS sur un WebView donné (WebKitGTK/WebKit2)."""
+        try:
+            if hasattr(webview, "evaluate_javascript"):
+                webview.evaluate_javascript(script, -1, None, None, None, None, None)
+            elif hasattr(webview, "run_javascript"):
+                webview.run_javascript(script, None, None, None)
+        except Exception:
+            pass
+
+    def _render_bloc_map(self, container, pos: int) -> None:
+        """Affiche la carte OSM (Leaflet) pour une ville de la comparaison."""
+        if _webkit_ns is None:
+            container.append(self._label("Carte indisponible (WebKitGTK manquant).", "dim-label"))
+            return
+        place = self.comparison_places[pos]
+        lat = float(place["latitude"])
+        lon = float(place["longitude"])
+
+        webview = _webkit_ns.WebView()
+        webview.set_hexpand(True)
+        webview.set_vexpand(True)
+        container.append(webview)
+
+        def on_load(_wv, event) -> None:
+            finished = None
+            if _webkit_ns is not None:
+                LoadEvent = getattr(getattr(_webkit_ns, "LoadEvent", None), "FINISHED", None)
+                if LoadEvent is not None:
+                    finished = LoadEvent
+            if finished is not None and event != finished:
+                return
+            data = (self._comparison_data.get(pos) or {}).get("forecast") or {}
+            current = data.get("current") or {}
+            code = current.get("weather_code", 3)
+            temp = current.get("temperature_2m")
+            temp_js = "null" if temp is None else repr(float(temp))
+            try:
+                self._eval_webview_js(webview, f"window.gnomyRoute.centerOn({lat}, {lon}, 10);")
+                self._eval_webview_js(webview, f"window.gnomyRoute.addWeatherMarker({lat}, {lon}, {temp_js}, {code});")
+            except Exception:
+                pass
+
+        try:
+            webview.connect("load-changed", on_load)
+            webview.load_uri("file://" + str(find_resource("route_map.html")))
+        except Exception as exc:
+            container.append(self._label(f"Erreur de chargement carte : {exc}", "dim-label"))
 
     def _render_bloc_history(self, container, history: dict | None) -> None:
         """Affiche l'historique météo (15 derniers jours, archive Open-Meteo)."""

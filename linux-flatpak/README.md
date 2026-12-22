@@ -68,6 +68,19 @@ GTK4/libadwaita et les bibliothèques copiées par linuxdeploy
 Actions (`.github/workflows/build-appimage.yml`) et jointe aux
 releases GitHub, aux côtés du Flatpak.
 
+## Prérequis runtime (AppImage)
+
+L'AppImage a été construite avec des binaires (AppRun, python3,
+GTK/libadwaita…) compilés pour **glibc ≥ 2.38**. Il faut donc :
+
+- **glibc ≥ 2.38** : Ubuntu 24.04+, Debian 13+, Fedora récente.
+  Sur Debian 12 (glibc 2.36) le lancement échoue avec des messages
+  du type : `version 'GLIBC_2.38' not found` (sur libc/libm).
+- **fuse2/fusermount** : le runtime AppImage les recherche sur `$PATH`.
+  Si absents, il bascule sur une extraction dans `/tmp/.mount_app.*`.
+
+Voir aussi `../AGENTS.md` pour les messages exacts observés.
+
 ## Lancer sans Flatpak (dev)
 
 Sur une distribution avec PyGObject/GTK4 (ex. Fedora, Arch, Ubuntu 24.04+) :
