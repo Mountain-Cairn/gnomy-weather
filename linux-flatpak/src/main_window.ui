@@ -499,6 +499,11 @@
                                               </child>
                                             </object>
                                           </child>
+                                          <child>
+                                            <object class="GtkDrawingArea" id="daily_chart">
+                                              <property name="height-request">80</property>
+                                            </object>
+                                          </child>
                                         </object>
                                       </child>
                                     </object>
