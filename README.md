@@ -1,11 +1,11 @@
-[<img width="1672" height="941" alt="downloadfile (1)" src="https://github.com/user-attachments/assets/510813eb-f1dc-45e8-b1a3-3b679afec8e2" />
-](www.gitlab.com/Mountain-Cairn/gnomy-weather)
+[<img width="1671" height="941" alt="down" src="https://github.com/user-attachments/assets/5c031e87-c3dc-4e69-86ba-abf0f36f39c0" />
+](www.codefloe.com/Mountain-Cairn/gnomy-weather)
 
 <details markdown='1'><summary>Details</summary>
   
-Initially, I wanted to go with Codeberg. But since they restrict AI development, that couldn't happen.
+Initially, I wanted to go with Codeberg. But since they restrict AI development, that couldn't happen. After that I tried GitLab. But they ask for a phone number and a credit card for pipelines and I DO NOT accept this.
 
-You can still open Issues (and maybe P.R.s, but I don't know yet) on GitHub, which I will respond to, but to download the latest versions, you will need to go to GitLab. Obviously, I would prefer to manage everything on GitLab, but I can understand those who don't want countless accounts.
+You can still open Issues (and maybe P.R.s, but I don't know yet) on GitHub, which I will respond to, but to download the latest versions, you will need to go to GitLab. Obviously, I would prefer to manage everything on CodeFloe, but I can understand those who don't want countless accounts.
 
 </details>
 
