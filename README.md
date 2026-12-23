@@ -1,6 +1,14 @@
 [<img width="1672" height="941" alt="downloadfile (1)" src="https://github.com/user-attachments/assets/510813eb-f1dc-45e8-b1a3-3b679afec8e2" />
 ](www.gitlab.com/Mountain-Cairn/gnomy-weather)
 
+<details markdown='1'><summary>Details</summary>
+  
+Initially, I wanted to go with Codeberg. But since they restrict AI development, that couldn't happen.
+
+You can still open Issues (and maybe P.R.s, but I don't know yet) on GitHub, which I will respond to, but to download the latest versions, you will need to go to GitLab. Obviously, I would prefer to manage everything on GitLab, but I can understand those who don't want countless accounts.
+
+</details>
+
 ---
 
 <img width="500" height="500" alt="2bf3f50c-e833-4d9e-aadb-cc12b489b071" src="https://github.com/user-attachments/assets/411cd2e5-933c-4366-92d8-abe6c6bacb36" />
