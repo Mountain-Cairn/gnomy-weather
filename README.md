@@ -5,7 +5,7 @@
   
 Initially, I wanted to go with Codeberg. But since they restrict AI development, that couldn't happen. After that I tried GitLab. But they ask for a phone number and a credit card for pipelines and I DO NOT accept this.
 
-You can still open Issues (and maybe P.R.s, but I don't know yet) on GitHub, which I will respond to, but to download the latest versions, you will need to go to GitLab. Obviously, I would prefer to manage everything on CodeFloe, but I can understand those who don't want countless accounts.
+You can still open Issues (and maybe P.R.s, but I don't know yet) on GitHub, which I will respond to, but to download the latest versions, you will need to go to CodeFloe. Obviously, I would prefer to manage everything on CodeFloe, but I can understand those who don't want countless accounts.
 
 </details>
 
